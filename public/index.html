@@ -170,7 +170,7 @@ footer{padding:8px 16px 40px; text-align:center}
     <div class="card">
       <div id="checkinChips"></div>
       <label for="customAct">Or type what you're doing</label>
-      <div class="row"><input id="customAct" placeholder="e.g. revising DBMS notes"><button class="btn" onclick="checkinCustom()">Log</button></div>
+      <div class="row"><input id="customAct" placeholder="e.g. reading, gardening, errands"><button class="btn" onclick="checkinCustom()">Log</button></div>
       <p class="small" id="trackingNow"></p>
     </div>
     <h2>Your day, minute by minute</h2>
@@ -188,7 +188,7 @@ footer{padding:8px 16px 40px; text-align:center}
     <div class="card">
       <div class="small">Add money movement</div>
       <label>Account</label>
-      <select id="mAccount"><option value="sbi">SBI</option><option value="bob">Bank of Baroda</option><option value="indian">Indian Bank</option></select>
+      <select id="mAccount"><option value="cash">Cash</option><option value="bank">Bank account</option></select>
       <label>Type</label>
       <select id="mType"><option value="debit">Debit (spent)</option><option value="credit">Credit (received)</option></select>
       <label>Amount (&#8377;)</label>
@@ -217,7 +217,7 @@ footer{padding:8px 16px 40px; text-align:center}
     <div class="card">
       <div class="small">New branch / note</div>
       <div class="row" style="margin-top:8px">
-        <input id="newNoteTitle" placeholder="Title, e.g. DSA — Arrays" style="flex:2">
+        <input id="newNoteTitle" placeholder="Title, e.g. Project ideas" style="flex:2">
         <button class="btn" onclick="addNote()">Add</button>
       </div>
       <p class="small">Tap a note to open it. Add sub-notes inside it to branch deeper.</p>
@@ -298,7 +298,7 @@ footer{padding:8px 16px 40px; text-align:center}
 "use strict";
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
-const PLAN_START=new Date(2026,11,3); // 3 Dec 2026
+const PLAN_START=new Date(2026,11,1); // plan start (generic)
 const IST='Asia/Kolkata';
 function todayKey(d){ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function dayNum(d){ d=d||new Date(); return Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-PLAN_START)/86400000)+1; }
@@ -309,29 +309,28 @@ function toast(msg){ const t=$('#toast'); t.textContent=msg; t.style.display='bl
 
 /* ---------- seed data ---------- */
 const HABITS_SEED=[
- {id:'h1',name:'DSA problem of the day',streak:0,last:null},
- {id:'h2',name:'SQL practice',streak:0,last:null},
- {id:'h3',name:'3 meals + 1 extra (milk / eggs / peanuts)',streak:0,last:null},
- {id:'h4',name:'Workout 30 min',streak:0,last:null},
- {id:'h5',name:'Phone out of reach at night',streak:0,last:null},
- {id:'h6',name:'1 discomfort task',streak:0,last:null},
- {id:'h7',name:'Night report to DWEEK',streak:0,last:null}];
-const DSA30=[['Two Sum',1],['Contains Duplicate',217],['Valid Anagram',242],['Group Anagrams',49],['Top K Frequent Elements',347],['Product of Array Except Self',238],['Valid Sudoku',36],['Longest Consecutive Sequence',128],['Two Sum II',167],['3Sum',15],['Container With Most Water',11],['Trapping Rain Water',42],['Best Time to Buy and Sell Stock',121],['Longest Substring Without Repeating Characters',3],['Longest Repeating Character Replacement',424],['Minimum Window Substring',76],['Valid Parentheses',20],['Min Stack',155],['Evaluate Reverse Polish Notation',150],['Generate Parentheses',22],['Daily Temperatures',739],['Car Fleet',853],['Largest Rectangle in Histogram',84],['Binary Search',704],['Search a 2D Matrix',74],['Koko Eating Bananas',875],['Find Minimum in Rotated Sorted Array',153],['Search in Rotated Sorted Array',33],['Time Based Key-Value Store',981],['Reverse Linked List',206]];
+ {id:'h1',name:'Wake up on time',streak:0,last:null},
+ {id:'h2',name:'Exercise',streak:0,last:null},
+ {id:'h3',name:'Read for 20 minutes',streak:0,last:null},
+ {id:'h4',name:'Eat three proper meals',streak:0,last:null},
+ {id:'h5',name:'Study / focused work session',streak:0,last:null},
+ {id:'h6',name:'No phone before bed',streak:0,last:null},
+ {id:'h7',name:'Plan tomorrow before sleeping',streak:0,last:null}];
 const PHASES=[
- {name:'Phase 1 — Java + DSA foundations',months:'Months 1–3',ms:['Java basics for DSA','100 LeetCode problems','SQL basics','OOP + DBMS notes']},
- {name:'Phase 2 — DSA depth + CS subjects',months:'Months 4–6',ms:['250 LeetCode problems','OS + CN basics','First project shipped','Aptitude practice routine']},
- {name:'Phase 3 — GCC internship hunt',months:'Months 7–9',ms:['Apply to 10+ GCC internships','Mock interviews ×10','Resume + GitHub polished','1 internship offer']},
- {name:'Phase 4 — Placement prep',months:'Months 10–12',ms:['400 LeetCode problems','System design basics','Company-wise test patterns','Campus placement rounds']},
- {name:'Phase 5 — First GCC offer',months:'Months 13–15',ms:['GCC Technology Analyst interviews','Off-campus applications','Offer in hand','Negotiate + accept']},
- {name:'Phase 6 — First role + 20 LPA push',months:'Months 16–24',ms:['Join first role','Ship real production work','Upskill for next jump','20 LPA band by year 3–4']}];
+ {name:'Phase 1 — Foundations',months:'Months 1–3',ms:['Set up your daily routine','Learn the basics of your goal','Score your first small win','Track your habits every day']},
+ {name:'Phase 2 — Build momentum',months:'Months 4–6',ms:['Deepen your skills','Finish a bigger project','Review progress every month','Fix your weak spots']},
+ {name:'Phase 3 — Go further',months:'Months 7–9',ms:['Take on a real challenge','Find a mentor or community','Share your work with others','Raise your targets']},
+ {name:'Phase 4 — Level up',months:'Months 10–12',ms:['Polish your best work','Prepare for the next step','Apply, launch or present','Celebrate milestones']},
+ {name:'Phase 5 — The big goal',months:'Months 13–15',ms:['Focus fully on the main goal','Remove distractions','Get feedback and improve','Reach the goal']},
+ {name:'Phase 6 — Sustain and grow',months:'Months 16–24',ms:['Keep the routine going','Set the next goal','Help someone else learn','Grow steadily']}];
 const TAGS=['food','travel','clothes','study','recharge','home','health','fun','income','transfer'];
-const BANKS={sbi:{name:'State Bank of India',short:'SBI'},bob:{name:'Bank of Baroda',short:'BoB'},indian:{name:'Indian Bank',short:'Indian Bank'}};
-const CHECKIN_OPTS=['DSA study','College / class','Eating','Phone / reels','Resting','Working out','SQL practice','Project work'];
+const BANKS={cash:{name:'Cash',short:'Cash'},bank:{name:'Bank account',short:'Bank'}};
+const CHECKIN_OPTS=['Working / studying','Eating','Exercising','Resting','On phone','Commuting','With family / friends','Chores'];
 
 function defaultState(){
   return {
-    v:1, goal:'Land a Technology Analyst / SDE role at a Bank GCC (Goldman Sachs, JPMorgan, Morgan Stanley, Bank of America, Visa, Mastercard).',
-    goalDetail:'Java locked · 1 DSA problem a day · SQL from month 2 · first GCC offer by month 18 · 20 LPA band by career year 3–4.',
+    v:1, goal:'Tap to set your goal — e.g. get fit, learn a skill, land your dream job.',
+    goalDetail:'Break it into small daily steps, then show up for them. Edit this any time from the goal banner.',
     habits:HABITS_SEED.map(h=>({...h})),
     days:{},           // key -> {tasks:[{id,name,mins,done,removed,working,startedMin,finishedMin}], habitsDone:[ids]}
     checkins:[],       // {date, activity, startMin, endMin|null}
@@ -351,13 +350,12 @@ function todayTasks(){
   const k=todayKey();
   if(!S.days[k]){
     const n=dayNum();
-    const dsa=DSA30[(n-1)%DSA30.length];
     S.days[k]={tasks:[
-      {id:'t'+k+'a',name:'LeetCode '+dsa[1]+' — '+dsa[0],mins:45,done:false,removed:false,working:false,startedMin:null,finishedMin:null},
-      {id:'t'+k+'b',name:'SQL practice',mins:30,done:false,removed:false,working:false,startedMin:null,finishedMin:null},
-      {id:'t'+k+'c',name:'CS subject — OOP / DBMS / OS',mins:45,done:false,removed:false,working:false,startedMin:null,finishedMin:null},
-      {id:'t'+k+'d',name:'Aptitude practice',mins:30,done:false,removed:false,working:false,startedMin:null,finishedMin:null},
-      {id:'t'+k+'e',name:'Project work',mins:30,done:false,removed:false,working:false,startedMin:null,finishedMin:null}
+      {id:'t'+k+'a',name:'Study / work session',mins:45,done:false,removed:false,working:false,startedMin:null,finishedMin:null},
+      {id:'t'+k+'b',name:'Morning workout',mins:30,done:false,removed:false,working:false,startedMin:null,finishedMin:null},
+      {id:'t'+k+'c',name:'Read 10 pages',mins:20,done:false,removed:false,working:false,startedMin:null,finishedMin:null},
+      {id:'t'+k+'d',name:'Important errand or chore',mins:20,done:false,removed:false,working:false,startedMin:null,finishedMin:null},
+      {id:'t'+k+'e',name:'Plan tomorrow',mins:10,done:false,removed:false,working:false,startedMin:null,finishedMin:null}
     ],habitsDone:[]};
     save();
   }
@@ -558,7 +556,7 @@ function removeMoney(id){ if(confirm('Delete this entry?')){ S.money=S.money.fil
 /* ---------- notes ---------- */
 function renderNotes(){
   const roots=S.notes.filter(n=>!n.parentId);
-  $('#notesRoot').innerHTML=roots.length? roots.map(n=>noteHtml(n,0)).join('') : '<div class="card"><p class="small">No notes yet. Create your first branch above — e.g. "DSA" — then add sub-notes inside it.</p></div>';
+  $('#notesRoot').innerHTML=roots.length? roots.map(n=>noteHtml(n,0)).join('') : '<div class="card"><p class="small">No notes yet. Create your first branch above — e.g. "Ideas" — then add sub-notes inside it.</p></div>';
 }
 function noteHtml(n,depth){
   const kids=S.notes.filter(x=>x.parentId===n.id);
@@ -690,7 +688,7 @@ setInterval(()=>{ const el=$('#clockChip'); if(el) el.textContent='Delhi · '+fm
     syncing = true;
     fetch('/api/state', { method:'PUT', headers:headers(), body:JSON.stringify({ state:S }) })
       .then(function(r){ if(r.status === 401){ bmClearAuth(); throw new Error('auth'); } if(!r.ok) throw new Error('push'); dirty = false; setStatus('synced \u00B7 saved to cloud at ' + nowTime()); })
-      .catch(function(){ dirty = true; setStatus('offline \u2014 saved on this device, will sync when back online'); })
+      .catch(function(){ dirty = true; setStatus('offline — saved on this device, will sync when back online'); })
       .then(function(){ syncing = false; });
   }
 
@@ -703,7 +701,7 @@ setInterval(()=>{ const el=$('#clockChip'); if(el) el.textContent='Delhi · '+fm
         if(d && d.state){ S = d.state; localSave(); renderAll(); dirty = false; setStatus('synced \u00B7 loaded latest from cloud at ' + nowTime()); }
         else { dirty = true; bmPush(); } // first login: push this device's data up
       })
-      .catch(function(){ setStatus('offline \u2014 using this device\u2019s data'); });
+      .catch(function(){ setStatus('offline — using this device\u2019s data'); });
   }
 
   function bmRenderAccount(){
@@ -749,19 +747,19 @@ setInterval(()=>{ const el=$('#clockChip'); if(el) el.textContent='Delhi · '+fm
         a.href = URL.createObjectURL(b); a.download = 'betterme-export.json'; a.click();
         setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
       })
-      .catch(function(){ toast('Export failed \u2014 check connection'); });
+      .catch(function(){ toast('Export failed — check connection'); });
   };
   window.bmDeleteCloud = function(){
     if(!confirm('Delete your synced cloud data? The copy on this device stays.')) return;
     fetch('/api/account-data', { method:'DELETE', headers:headers() })
       .then(function(r){ if(!r.ok) throw new Error('del'); setStatus('cloud data deleted \u00B7 this device\u2019s copy remains'); toast('Cloud data deleted'); })
-      .catch(function(){ toast('Delete failed \u2014 check connection'); });
+      .catch(function(){ toast('Delete failed — check connection'); });
   };
   window.bmDeleteAccount = function(){
     if(!confirm('Delete your account AND all cloud data forever? This cannot be undone.')) return;
     fetch('/api/account', { method:'DELETE', headers:headers() })
       .then(function(r){ if(!r.ok) throw new Error('del'); bmClearAuth(); toast('Account deleted'); })
-      .catch(function(){ toast('Delete failed \u2014 check connection'); });
+      .catch(function(){ toast('Delete failed — check connection'); });
   };
 
   window.addEventListener('online', function(){ if(dirty) bmPush(); });
