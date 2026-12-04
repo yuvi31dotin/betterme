@@ -9,6 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/icon.svg">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{
   --bg:#ffffff; --surface:#f5f5f5; --card:#ffffff; --text:#1a1a1a; --muted:#6b6b6b;
@@ -23,7 +24,9 @@
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;
-  background:var(--bg); color:var(--text); font-size:16px; line-height:1.5;
+  background:linear-gradient(165deg, var(--bg) 0%, var(--surface) 55%, var(--bg) 100%);
+  background-attachment:fixed;
+  color:var(--text); font-size:16px; line-height:1.5;
   max-width:640px; margin:0 auto; min-height:100vh;}
 header{position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
@@ -35,7 +38,10 @@ h2{font-size:18px; margin:22px 0 10px; letter-spacing:-.01em}
 h3{font-size:15px; margin:18px 0 8px}
 p{margin:8px 0}
 .small{font-size:13px; color:var(--muted)}
-.card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin:12px 0}
+.card{background:color-mix(in srgb, var(--card) 82%, transparent); border:1px solid var(--line);
+  border-radius:var(--radius); padding:16px; margin:12px 0;
+  backdrop-filter:blur(14px) saturate(1.25); -webkit-backdrop-filter:blur(14px) saturate(1.25);
+  box-shadow:0 4px 18px rgba(0,0,0,.05)}
 .goal{font-size:15px; font-weight:600}
 .daynum{font-size:44px; font-weight:800; letter-spacing:-.03em; line-height:1}
 .daynum small{font-size:16px; font-weight:600; color:var(--muted)}
@@ -97,6 +103,36 @@ summary{cursor:pointer; font-weight:600}
 .tabnum{font-variant-numeric:tabular-nums}
 footer{padding:8px 16px 40px; text-align:center}
 .hidden{display:none !important}
+/* ---- v2.1: swipe rows, calendar, clock, charts, assistant ---- */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .card{background:var(--card)}
+}
+.taskwrap{position:relative; overflow:hidden; border-bottom:1px solid var(--line); list-style:none}
+.taskwrap:last-child{border-bottom:0}
+.swbg{position:absolute; inset:0; display:flex; align-items:center; padding:0 18px;
+  font-weight:700; font-size:13px; color:#fff; opacity:0; pointer-events:none}
+.swbg.l{background:var(--green); justify-content:flex-start}
+.swbg.r{background:var(--red); justify-content:flex-end}
+.taskrow{display:flex; align-items:center; gap:12px; padding:13px 4px; background:var(--card);
+  position:relative; z-index:1; touch-action:pan-y; will-change:transform}
+.calgrid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px}
+.calhead{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:4px}
+.calhead div{text-align:center; font-size:11px; font-weight:700; color:var(--muted)}
+.calcell{border:1px solid var(--line); border-radius:10px; padding:5px 4px; min-height:50px;
+  font-size:12px; background:var(--surface); cursor:pointer}
+.calcell.today{border-color:var(--accent); font-weight:700}
+.calcell.sel{outline:2px solid var(--accent); outline-offset:-2px}
+.calcell.dim{opacity:.35}
+.calcell .frac{display:block; font-size:10px; color:var(--muted); margin-top:2px}
+.bigclock{font-size:50px; font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums; text-align:center; line-height:1.1}
+.legendrow{display:flex; align-items:center; gap:8px; padding:4px 0; font-size:13px}
+.dot{width:11px; height:11px; min-width:11px; border-radius:3px}
+.donutwrap{display:flex; gap:16px; align-items:center; flex-wrap:wrap}
+.donutbox{position:relative; width:140px; height:140px; flex:none}
+.donutbox .center{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-weight:800; font-size:20px; font-variant-numeric:tabular-nums}
+.ringing{background:var(--orange-bg); border:1px solid var(--orange); color:var(--text);
+  border-radius:12px; padding:12px 14px; margin:12px 0; font-weight:600}
 </style>
 </head>
 <body>
@@ -135,7 +171,7 @@ footer{padding:8px 16px 40px; text-align:center}
     </div>
     <h2>Today's tasks</h2>
     <div class="card" style="padding:4px 14px"><ul class="clean" id="taskList"></ul></div>
-    <p class="small">Tap a task to mark it working &rarr; complete. Swipe right = complete, swipe left = remove. Completed tasks turn green and sink to the bottom. Plan tasks can't be deleted &mdash; they stay on your record.</p>
+    <p class="small">Drag a task right to complete it, left to mark it removed &mdash; or use the buttons. Removed tasks leave the list but stay counted as given in your reports and heat map. Completed tasks turn green and sink to the bottom.</p>
     <div class="card">
       <div class="small">Add a task for today</div>
       <div class="row" style="margin-top:8px">
@@ -231,6 +267,126 @@ footer{padding:8px 16px 40px; text-align:center}
     <div id="roadmapRoot"></div>
   </section>
 
+  <!-- CLOCK -->
+  <section class="view" id="view-clock">
+    <h2>Clock</h2>
+    <div class="card">
+      <div class="bigclock tabnum" id="liveClock">--:--:--</div>
+      <p class="small" style="text-align:center" id="liveDate"></p>
+    </div>
+    <div id="alarmRing" class="ringing hidden">
+      <span id="alarmRingText">Alarm</span>
+      <button class="btn small" style="float:right" onclick="dismissAlarm()">Dismiss</button>
+    </div>
+    <h2>Stopwatch</h2>
+    <div class="card">
+      <div class="bigclock tabnum" id="swDisplay">00:00.0</div>
+      <div class="row" style="justify-content:center; margin-top:10px">
+        <button class="btn" id="swToggleBtn" onclick="swToggle()">Start</button>
+        <button class="btn ghost" onclick="swLap()">Lap</button>
+        <button class="btn ghost" onclick="swReset()">Reset</button>
+      </div>
+      <ul class="clean" id="swLaps" style="margin-top:10px"></ul>
+    </div>
+    <h2>Focus timer</h2>
+    <div class="card">
+      <div class="bigclock tabnum" id="ftDisplay">25:00</div>
+      <div style="text-align:center; margin:8px 0" id="ftPresets">
+        <span class="chip" data-ft="10" onclick="ftPreset(10)">10m</span>
+        <span class="chip" data-ft="15" onclick="ftPreset(15)">15m</span>
+        <span class="chip sel" data-ft="25" onclick="ftPreset(25)">25m</span>
+        <span class="chip" data-ft="45" onclick="ftPreset(45)">45m</span>
+        <span class="chip" data-ft="60" onclick="ftPreset(60)">60m</span>
+      </div>
+      <div class="row" style="justify-content:center">
+        <button class="btn" id="ftToggleBtn" onclick="ftToggle()">Start focus</button>
+        <button class="btn ghost" onclick="ftReset()">Reset</button>
+      </div>
+      <div id="ftDone" class="hidden" style="margin-top:14px">
+        <p><b>Focus session complete.</b> Add a note and save it to your record:</p>
+        <div class="row">
+          <input id="ftNote" placeholder="What did you work on? (optional)" style="flex:2">
+          <button class="btn" onclick="ftSaveSession()">Save session</button>
+        </div>
+      </div>
+      <div class="small" style="margin-top:12px">Saved sessions</div>
+      <ul class="clean" id="ftSessions"></ul>
+    </div>
+    <h2>Alarms</h2>
+    <div class="card">
+      <div class="row">
+        <input type="time" id="alarmTime" style="flex:1">
+        <input id="alarmLabel" placeholder="Label, e.g. Wake up" style="flex:2">
+        <button class="btn" onclick="addAlarm()">Add</button>
+      </div>
+      <ul class="clean" id="alarmList" style="margin-top:8px"></ul>
+      <p class="small">Alarms ring only while BetterMe is open on this device &mdash; a web app cannot ring in the background like a built-in alarm clock.</p>
+    </div>
+  </section>
+
+  <!-- CALENDAR -->
+  <section class="view" id="view-calendar">
+    <h2>Calendar</h2>
+    <div class="card">
+      <div class="row between">
+        <button class="btn ghost small" onclick="calNav(-1)">&larr;</button>
+        <b id="calTitle"></b>
+        <button class="btn ghost small" onclick="calNav(1)">&rarr;</button>
+      </div>
+      <div style="text-align:center; margin:10px 0">
+        <span class="chip" id="calModeMonth" onclick="calSetMode('month')">Month</span>
+        <span class="chip" id="calModeWeek" onclick="calSetMode('week')">Week</span>
+      </div>
+      <div id="calGrid"></div>
+      <p class="small">Tap a day to see its record. Past days are read-only &mdash; history doesn't get rewritten.</p>
+    </div>
+    <div class="card" id="calDetail"></div>
+  </section>
+
+  <!-- STATS -->
+  <section class="view" id="view-stats">
+    <h2>Stats</h2>
+    <div class="card">
+      <div class="small">Task completion &mdash; last 28 days (removed tasks still count as given)</div>
+      <div class="donutwrap" style="margin-top:10px">
+        <div class="donutbox" id="statDonutTasks"></div>
+        <div class="grow" id="statLegendTasks"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="small">Where your tracked time went &mdash; check-ins, all time</div>
+      <div class="donutwrap" style="margin-top:10px">
+        <div class="donutbox" id="statDonutActs"></div>
+        <div class="grow" id="statLegendActs"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="small">The numbers</div>
+      <div id="statsNums"></div>
+    </div>
+  </section>
+
+  <!-- ASSISTANT -->
+  <section class="view" id="view-assistant">
+    <h2>Assistant</h2>
+    <p class="small">Answers computed from your own BetterMe data, right here on your device. No AI service, no API key, nothing leaves this app.</p>
+    <div class="card">
+      <div>
+        <span class="chip" data-q="day" onclick="askAssistant('day')">How is my day?</span>
+        <span class="chip" data-q="alloc" onclick="askAssistant('alloc')">Am I over-allocated?</span>
+        <span class="chip" data-q="habits" onclick="askAssistant('habits')">Habit streaks?</span>
+        <span class="chip" data-q="money" onclick="askAssistant('money')">Money this week?</span>
+        <span class="chip" data-q="week" onclick="askAssistant('week')">Week in review?</span>
+      </div>
+      <div id="asstAnswer" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <div class="small">Your briefing &mdash; copy it into any AI chat, notes app, or message. You choose where it goes.</div>
+      <textarea id="briefText" readonly rows="10" style="margin-top:8px"></textarea>
+      <div style="margin-top:10px"><button class="btn" onclick="copyBriefing()">Copy briefing</button></div>
+    </div>
+  </section>
+
   <!-- PROFILE -->
   <section class="view" id="view-profile">
     <h2>Profile</h2>
@@ -249,6 +405,10 @@ footer{padding:8px 16px 40px; text-align:center}
     <div class="card">
       <div id="bmLoggedOut">
         <p class="small">Create a free account to sync BetterMe across your phone and laptop. No account? The app still works fully on this device &mdash; your data stays in this browser.</p>
+        <div id="googleBtnWrap" class="hidden" style="margin:12px 0">
+          <div id="googleBtn"></div>
+          <p class="small" style="margin-top:8px">or continue with email &amp; password:</p>
+        </div>
         <input type="email" id="bmEmail" placeholder="Email" autocomplete="email">
         <input type="password" id="bmPass" placeholder="Password (min 8 characters)" autocomplete="current-password">
         <div class="row">
@@ -270,6 +430,27 @@ footer{padding:8px 16px 40px; text-align:center}
           <button class="btn ghost" onclick="bmDeleteAccount()">Delete account</button>
         </div>
         <p class="small">Deleting cloud data removes the synced copy from the server; the copy on this device stays until you clear it. Deleting the account removes your login and cloud data forever.</p>
+      </div>
+    </div>
+    <h2>Connect your AI agent</h2>
+    <div class="card">
+      <p class="small">BetterMe has an MCP connector: your own AI agent (Claude, ChatGPT, or any MCP client) can read your summary and update today's tasks &mdash; using a token that belongs to you. BetterMe stores only a hash of the token; your agent connects to <b>your</b> account on <b>your</b> server, and no agent data is stored here.</p>
+      <p class="small" id="agentLoggedOut">Log in above first &mdash; agent tokens are created from your account.</p>
+      <div id="agentMain" class="hidden">
+        <p class="small" id="agentStatus"></p>
+        <div class="row">
+          <button class="btn" onclick="bmAgentGen()">Generate token</button>
+          <button class="btn ghost" onclick="bmAgentRevoke()">Revoke token</button>
+        </div>
+        <div id="agentTokenBox" class="hidden">
+          <label>Your agent token &mdash; shown once. Save it somewhere safe now; it will not be displayed again.</label>
+          <textarea id="agentTokenText" readonly rows="2"></textarea>
+          <label>MCP endpoint</label>
+          <input id="agentEndpoint" readonly>
+          <label>Ready-to-paste config for your MCP client</label>
+          <textarea id="agentConfig" readonly rows="9"></textarea>
+          <div style="margin-top:10px"><button class="btn ghost small" onclick="bmAgentCopy()">Copy config</button></div>
+        </div>
       </div>
     </div>
     <h2>Your data</h2>
@@ -336,6 +517,9 @@ function defaultState(){
     checkins:[],       // {date, activity, startMin, endMin|null}
     money:[],          // {id,date,account,type,amount,who,txn,tag}
     notes:[],          // {id,title,body,parentId|null,done}
+    alarms:[],         // {id,time:'HH:MM',label}
+    focusSessions:[],  // {id,date,mins,note,at}
+    agentToken:null,   // plaintext of the user's own MCP agent token, kept only on their devices after generation
     roadmap:PHASES.map(p=>({name:p.name,months:p.months,ms:p.ms.map(m=>({text:m,done:false}))})),
     created:todayKey()
   };
@@ -343,6 +527,9 @@ function defaultState(){
 let S;
 try{ S=JSON.parse(localStorage.getItem('betterme_v1'))||defaultState(); }catch(e){ S=defaultState(); }
 if(!S.v) S=defaultState();
+if(!S.alarms) S.alarms=[];
+if(!S.focusSessions) S.focusSessions=[];
+if(S.agentToken===undefined) S.agentToken=null;
 function save(){ localStorage.setItem('betterme_v1',JSON.stringify(S)); }
 
 /* ---------- day tasks ---------- */
@@ -364,7 +551,7 @@ function todayTasks(){
 function minsNow(){ const d=new Date(); return d.getHours()*60+d.getMinutes(); }
 
 /* ---------- nav ---------- */
-const TABS=[['today','Today'],['habits','Habits'],['checkin','Check-in'],['money','Money'],['notes','Notes'],['roadmap','Roadmap'],['profile','Profile']];
+const TABS=[['today','Today'],['calendar','Calendar'],['habits','Habits'],['checkin','Check-in'],['clock','Clock'],['money','Money'],['notes','Notes'],['roadmap','Roadmap'],['stats','Stats'],['assistant','Assistant'],['profile','Profile']];
 $('#nav').innerHTML=TABS.map(t=>`<button data-tab="${t[0]}" onclick="showTab('${t[0]}')">${t[1]}</button>`).join('');
 function showTab(name){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
@@ -399,13 +586,16 @@ function renderToday(){
   $('#taskList').innerHTML=sorted.map(t=>{
     const cls=t.done?'done':(t.working?'working':'');
     const started=t.startedMin!=null? ' · started '+fmtMin(t.startedMin).replace('h ',':') : '';
-    return `<li class="item task ${cls}" data-id="${t.id}">
+    return `<li class="taskwrap" data-id="${t.id}">
+      <div class="swbg l">&#10003; Complete</div><div class="swbg r">Removed &#10005;</div>
+      <div class="taskrow task ${cls}">
       <button class="check ${t.done?'done':t.working?'working':''}" onclick="toggleTask('${t.id}')" aria-label="toggle">${t.done?'✓':t.working?'▶':''}</button>
       <div class="grow"><div class="tname">${esc(t.name)}</div>
         <div class="small">${t.done?'Completed'+(t.finishedMin!=null?' · finished '+fmtTime(new Date(new Date().setHours(Math.floor(t.finishedMin/60),t.finishedMin%60))):''):t.working?'Working now'+started:'Not started'}</div></div>
       <span class="mins">${t.mins}m</span>
       ${t.done?'':`<button class="btn ghost small" onclick="startTask('${t.id}')">${t.working?'Working…':'Start'}</button>`}
       ${t.done?'':`<button class="btn ghost small" onclick="removeTask('${t.id}')">✕</button>`}
+      </div>
     </li>`;}).join('') || '<li class="item">No tasks — add one below.</li>';
   attachSwipe();
   const done=active.filter(t=>t.done);
@@ -438,18 +628,408 @@ function addTask(){
   todayTasks().tasks.push({id:'t'+Date.now(),name,mins,done:false,removed:false,working:false,startedMin:null,finishedMin:null});
   $('#newTaskName').value=''; save(); renderAll(); toast('Task added');
 }
-let swipeX=null,swipeEl=null;
+function markRemoved(id){
+  const day=todayTasks(); const t=day.tasks.find(x=>x.id===id); if(!t) return;
+  t.removed=true; t.working=false; save(); renderAll();
+  toast('Marked removed — still counted as given');
+}
+/* Proper slide: the row follows the finger/cursor (pointer events, so mouse
+ * works too). Past 80px: right = complete, left = removed. Buttons remain
+ * as a fallback. Vertical scrolling still wins via touch-action: pan-y. */
+let dragState=null, suppressClickUntil=0;
 function attachSwipe(){
-  document.querySelectorAll('#taskList .task').forEach(el=>{
-    el.addEventListener('touchstart',e=>{ swipeX=e.touches[0].clientX; swipeEl=el; },{passive:true});
-    el.addEventListener('touchend',e=>{
-      if(swipeX==null||swipeEl!==el) return;
-      const dx=e.changedTouches[0].clientX-swipeX; swipeX=null;
-      const id=el.dataset.id;
-      if(dx>70) toggleTask(id); else if(dx<-70) removeTask(id);
-    },{passive:true});
+  document.querySelectorAll('#taskList .taskwrap').forEach(wrap=>{
+    const row=wrap.querySelector('.taskrow'); if(!row) return;
+    const bgL=wrap.querySelector('.swbg.l'), bgR=wrap.querySelector('.swbg.r');
+    row.addEventListener('pointerdown',e=>{
+      if(e.target.closest('button')) return;
+      dragState={id:wrap.dataset.id,row,bgL,bgR,startX:e.clientX,startY:e.clientY,dx:0,active:false};
+    });
+    row.addEventListener('pointermove',e=>{
+      if(!dragState||dragState.row!==row) return;
+      const dx=e.clientX-dragState.startX, dy=e.clientY-dragState.startY;
+      if(!dragState.active){
+        if(Math.abs(dx)<8) return;
+        if(Math.abs(dy)>Math.abs(dx)){ dragState=null; return; }
+        dragState.active=true;
+        try{ row.setPointerCapture(e.pointerId); }catch(err){}
+        row.style.transition='none';
+      }
+      dragState.dx=Math.max(-150,Math.min(150,dx));
+      row.style.transform='translateX('+dragState.dx+'px)';
+      bgL.style.opacity=dragState.dx>0? Math.min(1,dragState.dx/80):0;
+      bgR.style.opacity=dragState.dx<0? Math.min(1,-dragState.dx/80):0;
+    });
+    const end=()=>{
+      if(!dragState||dragState.row!==row) return;
+      const dx=dragState.dx, id=dragState.id; dragState=null;
+      row.style.transition='transform .22s ease'; row.style.transform='';
+      bgL.style.opacity=0; bgR.style.opacity=0;
+      if(Math.abs(dx)>10) suppressClickUntil=Date.now()+400;
+      if(dx>80) toggleTask(id);
+      else if(dx<-80) markRemoved(id);
+    };
+    row.addEventListener('pointerup',end);
+    row.addEventListener('pointercancel',end);
+    row.addEventListener('click',e=>{
+      if(Date.now()<suppressClickUntil){ e.stopPropagation(); e.preventDefault(); }
+    },true);
   });
 }
+</script>
+
+<script>
+/* ============ v2.1: clock suite, calendar, stats, assistant ============ */
+function pad2(n){ return String(n).padStart(2,'0'); }
+
+/* ---------- clock: live, stopwatch, focus timer, alarms ---------- */
+let swState={running:false,startAt:0,elapsed:0,laps:[]};
+let ftState={running:false,endAt:0,remainSec:25*60,totalMin:25,done:false};
+let alarmFired={};
+let ringingAlarm=null;
+
+function fmtSW(ms){ const t=Math.floor(ms/100); const sec=Math.floor(t/10);
+  return pad2(Math.floor(sec/60))+':'+pad2(sec%60)+'.'+(t%10); }
+function fmtMS(sec){ sec=Math.max(0,Math.ceil(sec)); return pad2(Math.floor(sec/60))+':'+pad2(sec%60); }
+
+function swToggle(){
+  if(swState.running){ swState.elapsed+=Date.now()-swState.startAt; swState.running=false; }
+  else { swState.startAt=Date.now(); swState.running=true; }
+  $('#swToggleBtn').textContent=swState.running?'Pause':'Start';
+}
+function swLap(){
+  const ms=swState.elapsed+(swState.running?Date.now()-swState.startAt:0);
+  if(ms===0) return;
+  swState.laps.push(ms); renderClockLists();
+}
+function swReset(){ swState={running:false,startAt:0,elapsed:0,laps:[]}; $('#swToggleBtn').textContent='Start'; renderClockLists(); }
+
+function ftPreset(min){
+  if(ftState.running) return;
+  ftState.totalMin=min; ftState.remainSec=min*60; ftState.done=false;
+  document.querySelectorAll('#ftPresets .chip').forEach(c=>c.classList.toggle('sel',+c.dataset.ft===min));
+  $('#ftDone').classList.add('hidden'); tickClock();
+}
+function ftToggle(){
+  if(ftState.running){
+    ftState.remainSec=Math.max(0,(ftState.endAt-Date.now())/1000); ftState.running=false;
+  } else {
+    if(ftState.remainSec<=0) ftState.remainSec=ftState.totalMin*60;
+    ftState.endAt=Date.now()+ftState.remainSec*1000; ftState.running=true; ftState.done=false;
+    $('#ftDone').classList.add('hidden');
+  }
+  $('#ftToggleBtn').textContent=ftState.running?'Pause':'Start focus';
+  tickClock();
+}
+function ftReset(){
+  ftState.running=false; ftState.done=false; ftState.remainSec=ftState.totalMin*60;
+  $('#ftToggleBtn').textContent='Start focus'; $('#ftDone').classList.add('hidden'); tickClock();
+}
+function ftSaveSession(){
+  const note=$('#ftNote').value.trim();
+  S.focusSessions.push({id:'f'+Date.now(),date:todayKey(),mins:ftState.totalMin,note,
+    at:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})});
+  $('#ftNote').value=''; ftState.done=false;
+  $('#ftDone').classList.add('hidden');
+  save(); renderAll(); toast('Focus session saved');
+}
+
+function addAlarm(){
+  const t=$('#alarmTime').value; if(!t){ toast('Pick a time first'); return; }
+  S.alarms.push({id:'a'+Date.now(),time:t,label:$('#alarmLabel').value.trim()||'Alarm'});
+  $('#alarmLabel').value=''; save(); renderAll(); toast('Alarm set for '+t);
+}
+function deleteAlarm(id){ S.alarms=S.alarms.filter(a=>a.id!==id); save(); renderAll(); }
+function dismissAlarm(){ ringingAlarm=null; $('#alarmRing').classList.add('hidden'); }
+function ringAlarm(a){
+  ringingAlarm=a;
+  $('#alarmRingText').textContent='Alarm: '+a.label+' ('+a.time+')';
+  $('#alarmRing').classList.remove('hidden');
+  if(navigator.vibrate) navigator.vibrate([200,100,200]);
+  toast('Alarm: '+a.label);
+}
+
+function renderClockLists(){
+  const lapsEl=$('#swLaps');
+  if(lapsEl) lapsEl.innerHTML=swState.laps.map((ms,i)=>`<li class="item"><div class="grow">Lap ${i+1}</div><span class="mins">${fmtSW(ms)}</span></li>`).join('');
+  const fsEl=$('#ftSessions');
+  if(fsEl) fsEl.innerHTML=S.focusSessions.slice().reverse().slice(0,10).map(f=>
+    `<li class="item"><div class="grow"><div>${f.mins}m focus${f.note?' · '+esc(f.note):''}</div><div class="small">${f.date} · ${esc(f.at||'')}</div></div></li>`).join('')
+    || '<li class="item">No focus sessions saved yet.</li>';
+  const alEl=$('#alarmList');
+  if(alEl) alEl.innerHTML=S.alarms.map(a=>
+    `<li class="item"><div class="grow"><div>${esc(a.time)}</div><div class="small">${esc(a.label)}</div></div>
+     <button class="btn ghost small" onclick="deleteAlarm('${a.id}')">✕</button></li>`).join('')
+    || '<li class="item">No alarms set.</li>';
+}
+
+function tickClock(){
+  const now=new Date();
+  const lc=$('#liveClock');
+  if(lc) lc.textContent=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+  const ld=$('#liveDate');
+  if(ld) ld.textContent=now.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · Delhi '+fmtTime(now);
+  const swd=$('#swDisplay');
+  if(swd) swd.textContent=fmtSW(swState.elapsed+(swState.running?Date.now()-swState.startAt:0));
+  const ftd=$('#ftDisplay');
+  if(ftd){
+    const remain=ftState.running? Math.max(0,(ftState.endAt-Date.now())/1000) : ftState.remainSec;
+    ftd.textContent=fmtMS(remain);
+    if(ftState.running && remain<=0){
+      ftState.running=false; ftState.done=true; ftState.remainSec=0;
+      $('#ftToggleBtn').textContent='Start focus';
+      $('#ftDone').classList.remove('hidden');
+      if(navigator.vibrate) navigator.vibrate(200);
+      toast('Focus session complete');
+    }
+  }
+  const hm=pad2(now.getHours())+':'+pad2(now.getMinutes());
+  S.alarms.forEach(a=>{
+    if(a.time===hm){
+      const key=todayKey()+'|'+a.id+'|'+hm;
+      if(!alarmFired[key]){ alarmFired[key]=1; ringAlarm(a); }
+    }
+  });
+}
+setInterval(tickClock,250);
+
+/* ---------- calendar ---------- */
+let calCursor=(()=>{ const d=new Date(); d.setDate(1); return d; })();
+let calMode='month';
+let calSel=todayKey();
+function calSetMode(m){ calMode=m; renderCalendar(); }
+function calNav(dir){
+  if(calMode==='month') calCursor.setMonth(calCursor.getMonth()+dir);
+  else calCursor.setDate(calCursor.getDate()+dir*7);
+  renderCalendar();
+}
+function calPick(k){ calSel=k; renderCalendar(); }
+function dayStats(k){
+  const day=S.days[k]; if(!day) return null;
+  return { given:day.tasks.length, done:day.tasks.filter(t=>t.done).length,
+    removed:day.tasks.filter(t=>t.removed).length, habits:day.habitsDone.length };
+}
+function renderCalendar(){
+  const title=$('#calTitle'); if(!title) return;
+  $('#calModeMonth').classList.toggle('sel',calMode==='month');
+  $('#calModeWeek').classList.toggle('sel',calMode==='week');
+  const grid=$('#calGrid');
+  if(calMode==='month'){
+    title.textContent=calCursor.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+    const y=calCursor.getFullYear(), mo=calCursor.getMonth();
+    const firstDow=new Date(y,mo,1).getDay();
+    const dim=new Date(y,mo,0).getDate();
+    let cells=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div>${d}</div>`).join('');
+    let dayCells='';
+    for(let i=0;i<firstDow;i++){
+      const d=new Date(y,mo-1,dim-firstDow+1+i);
+      dayCells+=calCell(d,true);
+    }
+    for(let dnum=1; dnum<=dim; dnum++) dayCells+=calCell(new Date(y,mo,dnum),false);
+    const total=firstDow+dim, rem=(7-total%7)%7;
+    for(let i=1;i<=rem;i++) dayCells+=calCell(new Date(y,mo+1,i),true);
+    grid.innerHTML=`<div class="calhead">${cells}</div><div class="calgrid">${dayCells}</div>`;
+  } else {
+    const start=new Date(calCursor); start.setDate(start.getDate()-start.getDay());
+    const end=new Date(start); end.setDate(end.getDate()+6);
+    title.textContent=start.toLocaleDateString('en-IN',{day:'numeric',month:'short'})+' – '+end.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+    let rows='';
+    for(let i=0;i<7;i++){
+      const d=new Date(start); d.setDate(d.getDate()+i);
+      const k=todayKey(d); const st=dayStats(k);
+      const pct=st&&st.given? Math.round(st.done/st.given*100):0;
+      rows+=`<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="calPick('${k}')">
+        <div style="width:110px"><b>${d.toLocaleDateString('en-IN',{weekday:'short'})}</b> <span class="small">${d.getDate()} ${d.toLocaleDateString('en-IN',{month:'short'})}</span></div>
+        <div class="grow"><div class="bar"><div style="width:${pct}%"></div></div></div>
+        <span class="mins">${st? st.done+'/'+st.given+' done':'—'}</span></div>`;
+    }
+    grid.innerHTML=rows;
+  }
+  renderCalDetail();
+}
+function calCell(d,dim){
+  const k=todayKey(d); const st=dayStats(k);
+  const cls='calcell'+(dim?' dim':'')+(k===todayKey()?' today':'')+(k===calSel?' sel':'');
+  return `<div class="${cls}" onclick="calPick('${k}')">${d.getDate()}${st?`<span class="frac">${st.done}/${st.given} done</span>`:''}</div>`;
+}
+function renderCalDetail(){
+  const el=$('#calDetail'); if(!el) return;
+  const k=calSel; const day=S.days[k];
+  const dstr=new Date(k+'T00:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  if(!day){ el.innerHTML=`<div class="small">${dstr}</div><p class="small">No record for this day.</p>`; return; }
+  const status=t=> t.done?'Done ✓': t.removed?'Removed': t.working?'Working':'Not done';
+  const rows=day.tasks.map(t=>`<li class="item"><div class="grow"><div>${esc(t.name)}</div>
+    <div class="small">${status(t)} · ${t.mins}m allocated</div></div></li>`).join('');
+  const note = k===todayKey() ? 'Today — manage tasks in the Today tab.'
+    : (k<todayKey() ? 'Past day — read-only.' : 'Future day — nothing recorded yet.');
+  el.innerHTML=`<div class="small">${dstr}</div>
+    <p class="small">${day.habitsDone.length} habit${day.habitsDone.length===1?'':'s'} done · ${note}</p>
+    <ul class="clean">${rows||'<li class="item">No tasks recorded.</li>'}</ul>`;
+}
+
+/* ---------- stats ---------- */
+function donutSVG(parts){
+  const total=parts.reduce((a,x)=>a+x.value,0);
+  const r=54, c=2*Math.PI*r;
+  if(!total) return `<svg width="140" height="140" viewBox="0 0 140 140"><circle cx="70" cy="70" r="${r}" fill="none" stroke="var(--line)" stroke-width="18"/></svg>`;
+  let off=0;
+  return `<svg width="140" height="140" viewBox="0 0 140 140">`+parts.filter(x=>x.value>0).map(x=>{
+    const frac=x.value/total;
+    const seg=`<circle cx="70" cy="70" r="${r}" fill="none" stroke="${x.color}" stroke-width="18" stroke-dasharray="${(frac*c).toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 70 70)"/>`;
+    off+=frac*c; return seg;
+  }).join('')+`</svg>`;
+}
+function legendHTML(parts,fmt){
+  const total=parts.reduce((a,x)=>a+x.value,0);
+  if(!total) return '<p class="small">Nothing recorded yet.</p>';
+  return parts.map(x=>`<div class="legendrow"><span class="dot" style="background:${x.color}"></span>
+    <span class="grow">${esc(x.label)}</span><b class="tabnum">${fmt(x.value)}</b>
+    <span class="small">${Math.round(x.value/total*100)}%</span></div>`).join('');
+}
+function renderStats(){
+  const dt=$('#statDonutTasks'); if(!dt) return;
+  let given=0,done=0;
+  const cutoff=new Date(); cutoff.setHours(0,0,0,0); cutoff.setDate(cutoff.getDate()-27);
+  const nowD=new Date();
+  Object.keys(S.days).forEach(k=>{
+    const d=new Date(k+'T00:00:00');
+    if(d>=cutoff && d<=nowD){ given+=S.days[k].tasks.length; done+=S.days[k].tasks.filter(t=>t.done).length; }
+  });
+  const taskParts=[{value:done,color:'#2e9e52',label:'Done'},{value:Math.max(0,given-done),color:'#c9c9c9',label:'Not done'}];
+  dt.innerHTML=donutSVG(taskParts)+`<div class="center">${given?Math.round(done/given*100):0}%</div>`;
+  $('#statLegendTasks').innerHTML=legendHTML(taskParts,v=>v+' tasks');
+  const byAct={};
+  S.checkins.forEach(cn=>{
+    const end=cn.endMin==null ? (cn.date===todayKey()? minsNow() : cn.startMin) : cn.endMin;
+    const dur=Math.max(0,end-cn.startMin);
+    if(dur>0) byAct[cn.activity]=(byAct[cn.activity]||0)+dur;
+  });
+  const entries=Object.entries(byAct).sort((a,b)=>b[1]-a[1]);
+  const palette=['#2e9e52','#6b6b6b','#b45309','#9a9a9a','#1d7a3d','#d6d6d6'];
+  let actParts=entries.slice(0,5).map((e,i)=>({value:e[1],color:palette[i],label:e[0]}));
+  const other=entries.slice(5).reduce((a,e)=>a+e[1],0);
+  if(other>0) actParts.push({value:other,color:palette[5],label:'Other'});
+  $('#statDonutActs').innerHTML=donutSVG(actParts)+`<div class="center">${fmtMin(entries.reduce((a,e)=>a+e[1],0))}</div>`;
+  $('#statLegendActs').innerHTML=legendHTML(actParts,v=>fmtMin(v));
+  const allTasks=Object.values(S.days).reduce((a,d)=>a+d.tasks.length,0);
+  const allDone=Object.values(S.days).reduce((a,d)=>a+d.tasks.filter(t=>t.done).length,0);
+  const moneyIn=S.money.filter(m=>m.type==='credit').reduce((a,m)=>a+m.amount,0);
+  const moneyOut=S.money.filter(m=>m.type==='debit').reduce((a,m)=>a+m.amount,0);
+  const msDone=S.roadmap.reduce((a,ph)=>a+ph.ms.filter(m=>m.done).length,0);
+  const msTotal=S.roadmap.reduce((a,ph)=>a+ph.ms.length,0);
+  const focusMin=S.focusSessions.reduce((a,f)=>a+(f.mins||0),0);
+  const rows=[
+    ['Tasks completed (all time)', allDone+' of '+allTasks],
+    ['Check-ins logged', S.checkins.length],
+    ['Focus time saved', fmtMin(focusMin)],
+    ['Money in (all time)', '₹'+moneyIn.toLocaleString('en-IN')],
+    ['Money out (all time)', '₹'+moneyOut.toLocaleString('en-IN')],
+    ['Notes', S.notes.length],
+    ['Roadmap milestones', msDone+' of '+msTotal],
+  ];
+  $('#statsNums').innerHTML=rows.map(r=>`<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>${r[0]}</span><b class="tabnum">${r[1]}</b></div>`).join('');
+}
+
+/* ---------- assistant (computed from your own data — no AI service) ---------- */
+let asstQ='day';
+function askAssistant(q){ asstQ=q; renderAssistant(); }
+function dayLeftInfo(){
+  const day=todayTasks();
+  const active=day.tasks.filter(t=>!t.removed);
+  const left=active.filter(t=>!t.done).reduce((a,t)=>a+t.mins,0);
+  const alloc=active.reduce((a,t)=>a+t.mins,0);
+  const now=new Date();
+  const istNow=new Date(now.toLocaleString('en-US',{timeZone:IST}));
+  const dayLeft=(23-istNow.getHours())*60+(59-istNow.getMinutes());
+  return {day,active,left,alloc,dayLeft,free:dayLeft-left};
+}
+function renderAssistant(){
+  const el=$('#asstAnswer'); if(!el) return;
+  document.querySelectorAll('#view-assistant .chip[data-q]').forEach(c=>c.classList.toggle('sel',c.dataset.q===asstQ));
+  el.innerHTML=assistantAnswer(asstQ);
+  const bt=$('#briefText'); if(bt) bt.value=buildBriefing();
+}
+function assistantAnswer(q){
+  const info=dayLeftInfo();
+  const done=info.active.filter(t=>t.done);
+  if(q==='day'){
+    const working=info.active.find(t=>t.working);
+    const hd=info.day.habitsDone.length;
+    return `<p><b>Day ${dayNum()} of 731.</b> ${done.length} of ${info.active.length} tasks done, ${fmtMin(info.left)} of work still to spend, ${fmtMin(Math.max(0,info.dayLeft))} left in the day (Delhi).</p>
+      <p class="small">${working? 'You are working on: '+esc(working.name)+'.' : 'No task marked as working right now.'} Habits today: ${hd} of ${S.habits.length}. ${info.free<0? 'Warning: you are over-allocated (see the allocation answer).' : 'Free time after tasks: '+fmtMin(info.free)+'.'}</p>`;
+  }
+  if(q==='alloc'){
+    if(info.free>=0) return `<p><b>Not over-allocated.</b> Tasks need ${fmtMin(info.left)} more; the day has ${fmtMin(info.dayLeft)} left. You finish with ${fmtMin(info.free)} to spare.</p>`;
+    return `<p><b>Yes — over-allocated by ${fmtMin(-info.free)}.</b> Tasks still need ${fmtMin(info.left)} but only ${fmtMin(info.dayLeft)} remains today (Delhi). Trim a task, shrink its minutes, or accept a spill into tomorrow.</p>`;
+  }
+  if(q==='habits'){
+    if(!S.habits.length) return '<p>No habits yet. Add some in the Habits tab.</p>';
+    const rows=S.habits.map(h=>{
+      const doneToday=info.day.habitsDone.includes(h.id);
+      return `<div class="legendrow"><span class="grow">${esc(h.name)}</span><span class="pill ${doneToday?'green':''}">${doneToday?'done today':'not yet'}</span><b class="tabnum">${h.streak} day streak</b></div>`;
+    }).join('');
+    const best=S.habits.slice().sort((a,b)=>b.streak-a.streak)[0];
+    return `<p><b>Strongest streak: ${esc(best.name)} — ${best.streak} day${best.streak===1?'':'s'}.</b></p>`+rows;
+  }
+  if(q==='money'){
+    const from=new Date(); from.setDate(from.getDate()-6);
+    const fromKey=todayKey(from);
+    const wk=S.money.filter(m=>m.date>=fromKey);
+    const inn=wk.filter(m=>m.type==='credit').reduce((a,m)=>a+m.amount,0);
+    const out=wk.filter(m=>m.type==='debit').reduce((a,m)=>a+m.amount,0);
+    const byCh=Object.keys(BANKS).map(k=>{
+      const cr=wk.filter(m=>m.account===k&&m.type==='credit').reduce((a,m)=>a+m.amount,0);
+      const db=wk.filter(m=>m.account===k&&m.type==='debit').reduce((a,m)=>a+m.amount,0);
+      return `<div class="legendrow"><span class="grow">${BANKS[k].name}</span><b class="tabnum">₹${(cr-db).toLocaleString('en-IN')}</b></div>`;
+    }).join('');
+    const byTag={};
+    wk.filter(m=>m.type==='debit').forEach(m=>{ byTag[m.tag]=(byTag[m.tag]||0)+m.amount; });
+    const topTag=Object.entries(byTag).sort((a,b)=>b[1]-a[1])[0];
+    return `<p><b>Last 7 days:</b> in ₹${inn.toLocaleString('en-IN')} · out ₹${out.toLocaleString('en-IN')} · net ₹${(inn-out).toLocaleString('en-IN')}.</p>${byCh}
+      <p class="small">${topTag? 'Biggest spend category: '+esc(topTag[0])+' (₹'+topTag[1].toLocaleString('en-IN')+').' : 'No spending logged this week.'}</p>`;
+  }
+  // week in review
+  let g=0,dn=0; const fromD=new Date(); fromD.setDate(fromD.getDate()-6);
+  for(let i=0;i<7;i++){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const st=dayStats(todayKey(d));
+    if(st){ g+=st.given; dn+=st.done; }
+  }
+  const wkMin=S.checkins.filter(c=>c.date>=todayKey(fromD)).reduce((a,c)=>a+Math.max(0,(c.endMin==null?(c.date===todayKey()?minsNow():c.startMin):c.endMin)-c.startMin),0);
+  return `<p><b>Last 7 days:</b> ${dn} of ${g} tasks done (${g?Math.round(dn/g*100):0}%), ${fmtMin(wkMin)} tracked in check-ins, ${S.focusSessions.filter(f=>f.date>=todayKey(fromD)).length} focus sessions saved.</p>
+    <p class="small">Goal: ${esc(S.goal)}</p>`;
+}
+function buildBriefing(){
+  const info=dayLeftInfo();
+  const done=info.active.filter(t=>t.done);
+  const lines=[];
+  lines.push('BetterMe briefing — '+new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:IST})+' (Day '+dayNum()+' of 731)');
+  lines.push('Goal: '+S.goal);
+  lines.push('');
+  lines.push('Tasks today: '+done.length+' of '+info.active.length+' done · '+fmtMin(info.left)+' still to spend · '+fmtMin(Math.max(0,info.dayLeft))+' left in the day');
+  info.day.tasks.forEach(t=>{ lines.push(' - ['+(t.done?'done':t.removed?'removed':t.working?'working':'pending')+'] '+t.name+' ('+t.mins+'m)'); });
+  lines.push('');
+  lines.push('Habits: '+info.day.habitsDone.length+' of '+S.habits.length+' done today');
+  S.habits.forEach(h=>{ lines.push(' - '+h.name+': '+h.streak+' day streak'+(info.day.habitsDone.includes(h.id)?' · done today':'')); });
+  lines.push('');
+  const total=S.money.reduce((a,m)=>a+(m.type==='credit'?m.amount:-m.amount),0);
+  lines.push('Money: net ₹'+total.toLocaleString('en-IN')+' across '+S.money.length+' entries');
+  const segs=S.checkins.filter(c=>c.date===todayKey());
+  if(segs.length){
+    lines.push('');
+    lines.push('Check-ins today:');
+    segs.forEach(c=>{ const end=c.endMin==null?'now':fmtMin(c.endMin); lines.push(' - '+c.activity+': '+fmtMin(c.startMin)+' – '+end); });
+  }
+  return lines.join('\n');
+}
+function copyBriefing(){
+  const t=$('#briefText'); if(!t) return;
+  t.select();
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t.value).then(()=>toast('Briefing copied')).catch(()=>{ document.execCommand('copy'); toast('Briefing copied'); });
+  } else { document.execCommand('copy'); toast('Briefing copied'); }
+}
+tickClock();
 </script>
 
 <script>
@@ -653,7 +1233,7 @@ function importData(ev){
 }
 
 /* ---------- render all / init ---------- */
-function renderAll(){ renderToday(); renderHabits(); renderCheckin(); renderMoney(); renderNotes(); renderRoadmap(); renderProfile(); }
+function renderAll(){ renderToday(); renderHabits(); renderCheckin(); renderMoney(); renderNotes(); renderRoadmap(); renderProfile(); renderCalendar(); renderStats(); renderAssistant(); renderClockLists(); }
 showTab('today');
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('service-worker.js').catch(()=>{}); }
 setInterval(()=>{ const el=$('#clockChip'); if(el) el.textContent='Delhi · '+fmtTime(new Date()); },30000);
@@ -709,6 +1289,7 @@ setInterval(()=>{ const el=$('#clockChip'); if(el) el.textContent='Delhi · '+fm
     if(!out || !inn) return;
     if(token){ out.classList.add('hidden'); inn.classList.remove('hidden'); document.getElementById('bmUserEmail').textContent = email || ''; }
     else { inn.classList.add('hidden'); out.classList.remove('hidden'); }
+    bmRenderAgent();
   }
 
   function bmClearAuth(){
@@ -762,8 +1343,110 @@ setInterval(()=>{ const el=$('#clockChip'); if(el) el.textContent='Delhi · '+fm
       .catch(function(){ toast('Delete failed — check connection'); });
   };
 
+  /* ---- v2.1: Google sign-in ----
+   * Asks the server for its public config; only if a Google client ID is
+   * configured do we initialise Google Identity Services and show the
+   * button. The credential (ID token) is verified by OUR server. */
+  function bmGoogleInit(){
+    fetch('/api/config')
+      .then(function(r){ return r.json(); })
+      .then(function(cfg){
+        if(!cfg || !cfg.googleClientId) return; // not configured: button stays hidden
+        var tries = 0;
+        var iv = setInterval(function(){
+          tries++;
+          if(window.google && google.accounts && google.accounts.id){
+            clearInterval(iv);
+            google.accounts.id.initialize({ client_id: cfg.googleClientId, callback: bmGoogleCallback });
+            var wrap = document.getElementById('googleBtnWrap');
+            if(wrap){
+              wrap.classList.remove('hidden');
+              google.accounts.id.renderButton(document.getElementById('googleBtn'), { theme: 'outline', size: 'large', width: 280 });
+            }
+          } else if(tries > 40){ clearInterval(iv); } // GSI script blocked/offline: email login still works
+        }, 250);
+      })
+      .catch(function(){ /* offline: email/password still works */ });
+  }
+
+  function bmGoogleCallback(resp){
+    var msg = document.getElementById('bmAuthMsg');
+    if(msg) msg.textContent = 'Signing in with Google\u2026';
+    fetch('/api/auth/google', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ credential: resp.credential }) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if(!res.ok) throw new Error(res.d.error || 'Google sign-in failed.');
+        token = res.d.token; email = res.d.email;
+        localStorage.setItem('betterme_token', token); localStorage.setItem('betterme_email', email);
+        if(msg) msg.textContent = '';
+        bmRenderAccount(); bmPull();
+        toast('Logged in with Google');
+      })
+      .catch(function(e){ if(msg) msg.textContent = (e && e.message) ? e.message : 'Google sign-in failed.'; });
+  }
+
+  /* ---- v2.1: AI agent token (Profile -> Connect your AI agent) ---- */
+  function bmRenderAgent(){
+    var main = document.getElementById('agentMain'), out = document.getElementById('agentLoggedOut');
+    if(!main || !out) return;
+    if(token){ out.classList.add('hidden'); main.classList.remove('hidden'); }
+    else { main.classList.add('hidden'); out.classList.remove('hidden'); }
+    var st = document.getElementById('agentStatus');
+    if(st) st.textContent = S.agentToken
+      ? 'An agent token is active for this account (saved on this device). Generating a new one replaces it — connected agents using the old token stop working.'
+      : 'No agent token yet. Generate one to connect your AI agent.';
+    var box = document.getElementById('agentTokenBox');
+    if(box && !S.agentToken) box.classList.add('hidden');
+  }
+
+  function bmShowAgentToken(tok){
+    var box = document.getElementById('agentTokenBox'); if(!box) return;
+    var url = location.origin + '/mcp';
+    document.getElementById('agentTokenText').value = tok;
+    document.getElementById('agentEndpoint').value = url;
+    document.getElementById('agentConfig').value = JSON.stringify({
+      mcpServers: { betterme: { url: url, headers: { Authorization: 'Bearer ' + tok } } }
+    }, null, 2);
+    box.classList.remove('hidden');
+  }
+
+  window.bmAgentGen = function(){
+    if(!token){ toast('Log in first'); return; }
+    fetch('/api/agent-token', { method:'POST', headers:headers() })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if(!res.ok) throw new Error(res.d.error || 'Could not generate a token.');
+        S.agentToken = res.d.token; save(); // kept in the user's own state, on their devices only
+        bmShowAgentToken(res.d.token); bmRenderAgent();
+        toast('Agent token generated — save it now, it is shown once');
+      })
+      .catch(function(e){ toast((e && e.message) ? e.message : 'Token generation failed'); });
+  };
+
+  window.bmAgentRevoke = function(){
+    if(!token){ toast('Log in first'); return; }
+    if(!confirm('Revoke the agent token? Any connected agent stops working immediately.')) return;
+    fetch('/api/agent-token', { method:'DELETE', headers:headers() })
+      .then(function(r){
+        if(!r.ok) throw new Error('revoke');
+        S.agentToken = null; save();
+        var box = document.getElementById('agentTokenBox'); if(box) box.classList.add('hidden');
+        bmRenderAgent(); toast('Agent token revoked');
+      })
+      .catch(function(){ toast('Revoke failed — check connection'); });
+  };
+
+  window.bmAgentCopy = function(){
+    var t = document.getElementById('agentConfig'); if(!t) return;
+    t.select();
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t.value).then(function(){ toast('Config copied'); });
+    } else { document.execCommand('copy'); toast('Config copied'); }
+  };
+
   window.addEventListener('online', function(){ if(dirty) bmPush(); });
   bmRenderAccount();
+  bmGoogleInit();
   if(token) bmPull();
 })();
 </script>
