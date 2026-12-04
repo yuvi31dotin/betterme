@@ -1,6 +1,17 @@
-# BetterMe v2 — Life OS with accounts + cloud sync
+# BetterMe v2.1 — Life OS with accounts + cloud sync
 
-A personal command center: daily tasks with allocated time, habits, "what are you doing right now?" check-ins, money channels (SBI / Bank of Baroda / Indian Bank), branching notes, a 731-day roadmap, and a profile with streaks and a heat map.
+A personal command center: daily tasks with allocated time, habits, "what are you doing right now?" check-ins, money channels, branching notes, a 731-day roadmap, and a profile with streaks and a heat map.
+
+**New in v2.1** (see `CHANGELOG-v2.1.md` for the full list):
+
+- **Clock suite** — live clock, stopwatch with laps, focus timer (sessions are saved to your record), and simple alarms. Alarms ring only while the app is open on the device — a web app cannot ring in the background.
+- **Calendar** — month and week views over your day records; tap any day to see its tasks. Past days are read-only.
+- **Stats** — donut charts for task completion (last 28 days) and check-in activity share, drawn from your own data with inline SVG (no chart library, works offline), plus the key numbers.
+- **Proper slide-to-remove** — task rows now follow your finger: drag right to complete, left to mark Removed (removed tasks still count as "given" in reports and the heat map). Buttons remain as a fallback.
+- **Assistant tab** — one-tap answers computed from your own data ("How is my day?", "Am I over-allocated?", "Habit streaks?", "Money this week?", "Week in review?") plus a copyable text briefing you can paste anywhere. No AI service, no API key, nothing leaves the app.
+- **Glass finish** — subtle frosted-glass cards and navigation (with a solid fallback where `backdrop-filter` is unsupported).
+- **Google sign-in** — optional; appears only when the owner configures it (see "Owner setup: Google sign-in" below). Email/password always works.
+- **MCP agent connector** — connect your own AI agent to your own data (see "Connect your AI agent (MCP)" below).
 
 **v2 adds real accounts and sync.** v1 kept everything in one browser. v2 keeps the same local-first behaviour (the app works fully offline, no account needed) and adds an optional account: log in and your whole app state syncs to MongoDB, so phone and laptop always show the same data.
 
@@ -26,7 +37,7 @@ One Azure Web App runs everything: the API (`/api/...`) and the app itself.
 
 ### What the server stores (per the product plan)
 
-- **users** collection: email, scrypt-hashed password, plan (`free`/`pro`), settings, created date. Passwords are never stored in plain text.
+- **users** collection: email, scrypt-hashed password, plan (`free`/`pro`), settings, created date. Passwords are never stored in plain text. For Google accounts it also stores the Google subject ID (`googleSub`); for the MCP connector it stores only the **SHA-256 hash** of the user's agent token — never the token itself.
 - **states** collection: one document per user holding their entire app state as JSON (tasks, habits, check-ins, money, notes, roadmap), with `updatedAt` and a `version` counter.
 - The user can **export everything** (`GET /api/export`, or the "Export all my data" button) and **delete their cloud data or whole account** at any time from the Profile tab.
 
@@ -40,6 +51,11 @@ The app already keeps its entire state as one JSON object on the device. Syncing
 |---|---|---|
 | POST | `/api/auth/signup` | Create account, returns a JWT (30-day session) |
 | POST | `/api/auth/login` | Log in, returns a JWT |
+| POST | `/api/auth/google` | Google sign-in: verifies a Google ID token server-side (JWKS/RS256), find-or-creates the user, returns a JWT. `501` if Google is not configured |
+| GET | `/api/config` | Public config for the frontend: `{ googleClientId }` (null when Google sign-in is off) |
+| POST | `/api/agent-token` | (JWT auth) Mint an MCP agent token — returned once; only its SHA-256 hash is stored |
+| DELETE | `/api/agent-token` | (JWT auth) Revoke the agent token |
+| POST | `/mcp` | MCP endpoint (JSON-RPC). Auth: `Authorization: Bearer <agent-token>`. Tools: `get_state`, `get_summary`, `update_tasks` |
 | GET | `/api/me` | Account info (email, plan, settings) |
 | GET | `/api/state` | Pull the user's synced app state |
 | PUT | `/api/state` | Push (replace) the user's app state |
@@ -123,7 +139,56 @@ Goal: `app.yuvi31.in` (recommended) or the bare `yuvi31.in` opens your Azure app
 
 - Local-first: no account = nothing leaves the device.
 - With an account: only login info, settings, subscription status, and the synced state live on the server — always exportable, always deletable by the user.
-- v3 (planned): bring-your-own-AI via an MCP connector — the user's own AI agent connects to their data; the service never stores data "inside" an agent.
+- Bring-your-own-AI (shipped in v2.1): the user's own AI agent connects to their data over MCP with a personal token; the service never stores data "inside" an agent, and stores only a hash of the token.
+
+---
+
+## Owner setup: Google sign-in (optional, one-time)
+
+Google sign-in is **off** until you configure it. Email/password login always works. To turn it on:
+
+1. Go to the [Google Cloud Console](https://console.cloud.google.com/) and create (or pick) a project.
+2. **APIs & Services → Credentials → Create credentials → OAuth 2.0 Client ID**, application type **Web application**.
+3. Under **Authorized JavaScript origins**, add:
+   - `https://app.yuvi31.in`
+   - `http://localhost` (for local testing)
+4. Create it and copy the **Client ID** (it ends in `.apps.googleusercontent.com`). The client ID is not a secret — the browser needs it. There is no client secret involved in this flow.
+5. In the Azure portal: your Web App → *Settings → Environment variables* → add **`GOOGLE_CLIENT_ID`** = the Client ID → Save (the app restarts).
+6. Redeploy (or just restart — the frontend reads the ID from `GET /api/config` at runtime). The "Sign in with Google" button now appears on the Profile → Account card.
+
+How it works: the browser obtains an ID token from Google Identity Services and posts it to `POST /api/auth/google`. The server verifies the token itself — RS256 signature against Google's JWKS (`https://www.googleapis.com/oauth2/v3/certs`, cached for an hour), plus audience, issuer and expiry checks — using only Node's built-in `crypto`. No extra dependencies. If `GOOGLE_CLIENT_ID` is not set, the endpoint returns `501` and the button stays hidden.
+
+---
+
+## Connect your AI agent (MCP)
+
+BetterMe ships a minimal [Model Context Protocol](https://modelcontextprotocol.io/) server so **your own** AI agent can work with **your own** data:
+
+1. In BetterMe: **Profile → Connect your AI agent → Generate token**. Copy the token immediately — it is shown once (it is also kept in your app state on your own devices so you can re-copy the config from this phone/browser; the server stores only a hash).
+2. Paste the ready-made config snippet into your MCP client. It looks like:
+
+   ```json
+   {
+     "mcpServers": {
+       "betterme": {
+         "url": "https://app.yuvi31.in/mcp",
+         "headers": { "Authorization": "Bearer bm_..." }
+       }
+     }
+   }
+   ```
+
+3. Your agent can now call three tools:
+   - `get_state` — your full synced state JSON.
+   - `get_summary` — a digest: latest day's tasks with statuses, habit streaks, money totals by channel, your goal.
+   - `update_tasks` — set task statuses (`working` / `done` / `removed`) on your latest recorded day, matched by title. `removed` only flags a task — it stays counted as given, exactly like swiping it away in the app.
+4. **Revoke** any time from the same Profile section; connected agents stop working immediately.
+
+Privacy shape: the agent connects to your data **on your account on this server** — BetterMe stores no agent data and learns nothing about your agent. Keep the token secret: anyone holding it can read your state and update your tasks.
+
+**Transport caveat (honest note):** `/mcp` implements the request/response JSON-RPC-over-POST form of MCP (`initialize`, `tools/list`, `tools/call`, `ping`, single messages and batches). It does **not** implement the SSE/streaming half of the streamable-HTTP transport, server-initiated messages, or OAuth-based MCP auth (it uses the bearer token above). Clients that require streaming or server-sent events may not be compatible.
+
+---
 
 ## Licence / support
 
