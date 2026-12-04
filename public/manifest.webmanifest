@@ -1,0 +1,18 @@
+{
+  "background_color": "#ffffff",
+  "description": "A personal Life OS: habits, daily tasks, time tracking, money and a 2-year roadmap. Free, private, offline-first.",
+  "display": "standalone",
+  "icons": [
+    {
+      "sizes": "any",
+      "src": "icons/icon.svg",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "name": "BetterMe \u2014 Life OS",
+  "scope": "./",
+  "short_name": "BetterMe",
+  "start_url": "./index.html",
+  "theme_color": "#111111"
+}
