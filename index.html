@@ -245,9 +245,36 @@ footer{padding:8px 16px 40px; text-align:center}
     <div class="card"><div class="heat" id="heatmap"></div>
       <p class="small">Darker green = more of the day's tasks completed. Empty = no tasks done that day. Days are frozen once they pass &mdash; no rewriting history.</p>
     </div>
+    <h2>Account &amp; sync</h2>
+    <div class="card">
+      <div id="bmLoggedOut">
+        <p class="small">Create a free account to sync BetterMe across your phone and laptop. No account? The app still works fully on this device &mdash; your data stays in this browser.</p>
+        <input type="email" id="bmEmail" placeholder="Email" autocomplete="email">
+        <input type="password" id="bmPass" placeholder="Password (min 8 characters)" autocomplete="current-password">
+        <div class="row">
+          <button class="btn" onclick="bmLogin()">Log in</button>
+          <button class="btn ghost" onclick="bmSignup()">Create account</button>
+        </div>
+        <p class="small" id="bmAuthMsg"></p>
+      </div>
+      <div id="bmLoggedIn" class="hidden">
+        <p class="small">Logged in as <b id="bmUserEmail"></b></p>
+        <p class="small" id="bmSyncStatus">Sync status: &mdash;</p>
+        <div class="row">
+          <button class="btn" onclick="bmSyncNow()">Sync now</button>
+          <button class="btn ghost" onclick="bmExportCloud()">Export all my data</button>
+        </div>
+        <div class="row">
+          <button class="btn ghost" onclick="bmDeleteCloud()">Delete cloud data</button>
+          <button class="btn ghost" onclick="bmLogout()">Log out</button>
+          <button class="btn ghost" onclick="bmDeleteAccount()">Delete account</button>
+        </div>
+        <p class="small">Deleting cloud data removes the synced copy from the server; the copy on this device stays until you clear it. Deleting the account removes your login and cloud data forever.</p>
+      </div>
+    </div>
     <h2>Your data</h2>
     <div class="card">
-      <p class="small">Your data lives only on this device, in this browser. Nothing is sent anywhere. Back it up regularly:</p>
+      <p class="small">Your data lives on this device, in this browser. With an account (above) it also syncs to your private cloud copy &mdash; encrypted in transit, exportable and deletable any time. Either way, back it up regularly:</p>
       <div class="row">
         <button class="btn" onclick="exportData()">Export backup (JSON)</button>
         <button class="btn ghost" onclick="document.getElementById('importFile').click()">Import backup</button>
@@ -630,6 +657,115 @@ function renderAll(){ renderToday(); renderHabits(); renderCheckin(); renderMone
 showTab('today');
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('service-worker.js').catch(()=>{}); }
 setInterval(()=>{ const el=$('#clockChip'); if(el) el.textContent='Delhi · '+fmtTime(new Date()); },30000);
+</script>
+
+<script>
+/* ============ BetterMe v2: account + cloud sync layer ============
+ * Wraps v1's save(): every change still writes to localStorage first
+ * (offline cache), then debounce-pushes the whole state to /api/state.
+ * On login, the server's state wins (or the local state is pushed up
+ * on first login). Without an account the app behaves exactly like v1. */
+(function(){
+  var token = localStorage.getItem('betterme_token') || null;
+  var email = localStorage.getItem('betterme_email') || null;
+  var dirty = false, syncing = false, syncTimer = null;
+
+  var localSave = save; // v1 save(): localStorage only
+  save = function(){ localSave(); bmScheduleSync(); };
+
+  function headers(){ return { 'Content-Type':'application/json', 'Authorization':'Bearer ' + token }; }
+  function setStatus(t){ var el = document.getElementById('bmSyncStatus'); if(el) el.textContent = 'Sync status: ' + t; }
+  function nowTime(){ return new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); }
+
+  function bmScheduleSync(){
+    if(!token) return;
+    dirty = true; setStatus('unsaved changes\u2026');
+    clearTimeout(syncTimer); syncTimer = setTimeout(bmPush, 1200);
+  }
+
+  function bmPush(){
+    if(!token || syncing) return;
+    syncing = true;
+    fetch('/api/state', { method:'PUT', headers:headers(), body:JSON.stringify({ state:S }) })
+      .then(function(r){ if(r.status === 401){ bmClearAuth(); throw new Error('auth'); } if(!r.ok) throw new Error('push'); dirty = false; setStatus('synced \u00B7 saved to cloud at ' + nowTime()); })
+      .catch(function(){ dirty = true; setStatus('offline — saved on this device, will sync when back online'); })
+      .then(function(){ syncing = false; });
+  }
+
+  function bmPull(){
+    if(!token) return;
+    setStatus('checking cloud\u2026');
+    fetch('/api/state', { headers:headers() })
+      .then(function(r){ if(r.status === 401){ bmClearAuth(); throw new Error('auth'); } return r.json(); })
+      .then(function(d){
+        if(d && d.state){ S = d.state; localSave(); renderAll(); dirty = false; setStatus('synced \u00B7 loaded latest from cloud at ' + nowTime()); }
+        else { dirty = true; bmPush(); } // first login: push this device's data up
+      })
+      .catch(function(){ setStatus('offline — using this device\u2019s data'); });
+  }
+
+  function bmRenderAccount(){
+    var out = document.getElementById('bmLoggedOut'), inn = document.getElementById('bmLoggedIn');
+    if(!out || !inn) return;
+    if(token){ out.classList.add('hidden'); inn.classList.remove('hidden'); document.getElementById('bmUserEmail').textContent = email || ''; }
+    else { inn.classList.add('hidden'); out.classList.remove('hidden'); }
+  }
+
+  function bmClearAuth(){
+    token = null; email = null;
+    localStorage.removeItem('betterme_token'); localStorage.removeItem('betterme_email');
+    bmRenderAccount();
+  }
+
+  function bmAuth(path){
+    var em = document.getElementById('bmEmail').value.trim();
+    var pw = document.getElementById('bmPass').value;
+    var msg = document.getElementById('bmAuthMsg');
+    msg.textContent = 'Please wait\u2026';
+    fetch(path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ email:em, password:pw }) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if(!res.ok) throw new Error(res.d.error || 'Something went wrong.');
+        token = res.d.token; email = res.d.email;
+        localStorage.setItem('betterme_token', token); localStorage.setItem('betterme_email', email);
+        msg.textContent = '';
+        bmRenderAccount(); bmPull();
+        toast(path.indexOf('signup') > -1 ? 'Account created' : 'Logged in');
+      })
+      .catch(function(e){ msg.textContent = (e && e.message) ? e.message : 'Could not reach the server. The app still works offline.'; });
+  }
+
+  window.bmLogin = function(){ bmAuth('/api/auth/login'); };
+  window.bmSignup = function(){ bmAuth('/api/auth/signup'); };
+  window.bmLogout = function(){ bmClearAuth(); toast('Logged out. Data stays on this device.'); };
+  window.bmSyncNow = function(){ bmPull(); if(dirty) setTimeout(bmPush, 300); };
+  window.bmExportCloud = function(){
+    fetch('/api/export', { headers:headers() })
+      .then(function(r){ if(!r.ok) throw new Error('export'); return r.blob(); })
+      .then(function(b){
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(b); a.download = 'betterme-export.json'; a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+      })
+      .catch(function(){ toast('Export failed — check connection'); });
+  };
+  window.bmDeleteCloud = function(){
+    if(!confirm('Delete your synced cloud data? The copy on this device stays.')) return;
+    fetch('/api/account-data', { method:'DELETE', headers:headers() })
+      .then(function(r){ if(!r.ok) throw new Error('del'); setStatus('cloud data deleted \u00B7 this device\u2019s copy remains'); toast('Cloud data deleted'); })
+      .catch(function(){ toast('Delete failed — check connection'); });
+  };
+  window.bmDeleteAccount = function(){
+    if(!confirm('Delete your account AND all cloud data forever? This cannot be undone.')) return;
+    fetch('/api/account', { method:'DELETE', headers:headers() })
+      .then(function(r){ if(!r.ok) throw new Error('del'); bmClearAuth(); toast('Account deleted'); })
+      .catch(function(){ toast('Delete failed — check connection'); });
+  };
+
+  window.addEventListener('online', function(){ if(dirty) bmPush(); });
+  bmRenderAccount();
+  if(token) bmPull();
+})();
 </script>
 </body>
 </html>
