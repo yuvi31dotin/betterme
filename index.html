@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="description" content="BetterMe — a personal Life OS. Habits, daily tasks, time tracking, money and a 2-year roadmap. Free, private, offline-first.">
+<title>BetterMe — Life OS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<style>
+:root{
+  --bg:#ffffff; --surface:#f5f5f5; --card:#ffffff; --text:#1a1a1a; --muted:#6b6b6b;
+  --line:#e5e5e5; --accent:#111111; --accent-text:#ffffff; --green:#1d7a3d; --green-bg:#e7f4ea;
+  --orange:#b45309; --orange-bg:#fdf1de; --red:#b3261e; --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#121212; --surface:#1c1c1c; --card:#1e1e1e; --text:#e8e8e8; --muted:#9a9a9a;
+    --line:#2c2c2c; --accent:#f5f5f5; --accent-text:#111111; --green:#5ec97f; --green-bg:#14261a;
+    --orange:#f0a35e; --orange-bg:#2c2113; --red:#ff8a80; }
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+  background:var(--bg); color:var(--text); font-size:16px; line-height:1.5;
+  max-width:640px; margin:0 auto; min-height:100vh;}
+header{position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  padding:14px 16px 10px; border-bottom:1px solid var(--line);}
+header h1{font-size:20px; margin:0; letter-spacing:-.02em}
+header .sub{font-size:13px; color:var(--muted); margin-top:2px}
+main{padding:16px 16px 110px}
+h2{font-size:18px; margin:22px 0 10px; letter-spacing:-.01em}
+h3{font-size:15px; margin:18px 0 8px}
+p{margin:8px 0}
+.small{font-size:13px; color:var(--muted)}
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin:12px 0}
+.goal{font-size:15px; font-weight:600}
+.daynum{font-size:44px; font-weight:800; letter-spacing:-.03em; line-height:1}
+.daynum small{font-size:16px; font-weight:600; color:var(--muted)}
+.bignum{font-size:32px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+.row{display:flex; align-items:center; gap:10px}
+.row.between{justify-content:space-between}
+.grow{flex:1}
+button{font:inherit; cursor:pointer}
+.btn{background:var(--accent); color:var(--accent-text); border:0; border-radius:999px;
+  padding:10px 18px; font-weight:600; font-size:15px}
+.btn.ghost{background:transparent; color:var(--text); border:1px solid var(--line)}
+.btn.small{padding:7px 13px; font-size:13px}
+.btn.danger{background:transparent; color:var(--red); border:1px solid var(--line)}
+input,select,textarea{font:inherit; color:var(--text); background:var(--surface);
+  border:1px solid var(--line); border-radius:12px; padding:10px 12px; width:100%}
+textarea{resize:vertical; min-height:64px}
+label{display:block; font-size:13px; color:var(--muted); margin:12px 0 4px}
+ul.clean{list-style:none; margin:0; padding:0}
+li.item{display:flex; align-items:center; gap:12px; padding:13px 4px; border-bottom:1px solid var(--line)}
+li.item:last-child{border-bottom:0}
+.check{width:28px; height:28px; min-width:28px; border-radius:50%; border:2px solid var(--muted);
+  background:transparent; display:flex; align-items:center; justify-content:center; font-size:15px; color:#fff}
+.check.done{background:var(--green); border-color:var(--green)}
+.check.working{background:var(--orange); border-color:var(--orange)}
+.pill{display:inline-block; font-size:12px; font-weight:700; padding:3px 9px; border-radius:999px;
+  background:var(--surface); border:1px solid var(--line); color:var(--muted)}
+.pill.green{background:var(--green-bg); color:var(--green); border-color:transparent}
+.pill.orange{background:var(--orange-bg); color:var(--orange); border-color:transparent}
+.task.done .tname{text-decoration:line-through; color:var(--muted)}
+.task.working .tname{color:var(--orange); font-weight:600}
+.mins{font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
+nav{position:fixed; left:0; right:0; bottom:0; z-index:30; display:flex; justify-content:center;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom)); pointer-events:none}
+.navinner{pointer-events:auto; display:flex; gap:2px; background:color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--line); border-radius:999px; padding:5px; box-shadow:0 8px 30px rgba(0,0,0,.18); max-width:640px; width:100%; overflow-x:auto}
+.navinner button{flex:1; min-width:0; background:transparent; border:0; color:var(--muted);
+  font-size:11px; font-weight:600; padding:8px 2px; border-radius:999px; white-space:nowrap}
+.navinner button.active{background:var(--accent); color:var(--accent-text)}
+.view{display:none; animation:fadein .25s ease}
+.view.active{display:block}
+@keyframes fadein{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+.bar{height:8px; border-radius:99px; background:var(--surface); overflow:hidden; border:1px solid var(--line)}
+.bar > div{height:100%; background:var(--accent); border-radius:99px; transition:width .4s ease}
+.heat{display:grid; grid-template-columns:repeat(7,1fr); gap:4px}
+.heat div{aspect-ratio:1; border-radius:4px; background:var(--surface); border:1px solid var(--line)}
+.heat div.l1{background:#d3ecd9}.heat div.l2{background:#8fd1a0}.heat div.l3{background:#2e9e52}.heat div.l4{background:#145c2e}
+.chip{display:inline-block; padding:6px 12px; border-radius:999px; border:1px solid var(--line);
+  background:var(--surface); font-size:13px; margin:3px 4px 3px 0; cursor:pointer}
+.chip.sel{background:var(--accent); color:var(--accent-text); border-color:var(--accent)}
+.timeline{border-left:2px solid var(--line); margin:8px 0 8px 6px; padding-left:16px}
+.timeline .seg{margin-bottom:12px}
+.timeline .t{font-weight:700; font-variant-numeric:tabular-nums}
+details{margin:10px 0}
+summary{cursor:pointer; font-weight:600}
+.toast{position:fixed; left:50%; bottom:96px; transform:translateX(-50%); background:var(--accent);
+  color:var(--accent-text); padding:10px 18px; border-radius:999px; font-size:14px; font-weight:600;
+  z-index:50; display:none; box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.tabnum{font-variant-numeric:tabular-nums}
+footer{padding:8px 16px 40px; text-align:center}
+.hidden{display:none !important}
+</style>
+</head>
+<body>
+<header>
+  <div class="row between">
+    <div>
+      <h1>BetterMe</h1>
+      <div class="sub">Life OS &middot; <span id="todayDate"></span></div>
+    </div>
+    <div style="text-align:right">
+      <div class="daynum"><span id="dayNum">1</span><small> / 731</small></div>
+      <div class="small">days of the plan</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- TODAY -->
+  <section class="view active" id="view-today">
+    <div class="card">
+      <div class="small">Your goal</div>
+      <div class="goal" id="goalText"></div>
+      <details><summary>How you'll get there</summary>
+        <p class="small" id="goalDetail"></p>
+      </details>
+    </div>
+    <div class="card">
+      <div class="row between"><span class="small">Time budget &mdash; today</span><span class="pill" id="clockChip"></span></div>
+      <div class="row" style="margin-top:10px">
+        <div class="grow"><div class="small">Allocated to tasks</div><div class="bignum tabnum" id="allocTotal">0m</div></div>
+        <div class="grow"><div class="small">Still to spend</div><div class="bignum tabnum" id="allocLeft">0m</div></div>
+        <div class="grow"><div class="small">Day left</div><div class="bignum tabnum" id="dayLeft">0h</div></div>
+      </div>
+      <div class="bar" style="margin-top:10px"><div id="budgetBar" style="width:0%"></div></div>
+      <p class="small" id="budgetNote"></p>
+    </div>
+    <h2>Today's tasks</h2>
+    <div class="card" style="padding:4px 14px"><ul class="clean" id="taskList"></ul></div>
+    <p class="small">Tap a task to mark it working &rarr; complete. Swipe right = complete, swipe left = remove. Completed tasks turn green and sink to the bottom. Plan tasks can't be deleted &mdash; they stay on your record.</p>
+    <div class="card">
+      <div class="small">Add a task for today</div>
+      <div class="row" style="margin-top:8px">
+        <input id="newTaskName" placeholder="Task name" style="flex:2">
+        <input id="newTaskMins" type="number" min="5" step="5" value="30" style="width:80px" title="Minutes">
+        <button class="btn" onclick="addTask()">Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="small">Day review (auto, read-only)</div>
+      <p id="dayReview" class="small">No tasks finished yet today.</p>
+    </div>
+  </section>
+
+  <!-- HABITS -->
+  <section class="view" id="view-habits">
+    <h2>Habits</h2>
+    <div class="card" style="padding:4px 14px"><ul class="clean" id="habitList"></ul></div>
+    <p class="small">Tap to check off today. Streaks count consecutive days.</p>
+    <div class="card">
+      <div class="small">Add a habit</div>
+      <div class="row" style="margin-top:8px">
+        <input id="newHabitName" placeholder="New habit" style="flex:2">
+        <button class="btn" onclick="addHabit()">Add</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHECK-IN -->
+  <section class="view" id="view-checkin">
+    <h2>What are you doing right now?</h2>
+    <div class="card">
+      <div id="checkinChips"></div>
+      <label for="customAct">Or type what you're doing</label>
+      <div class="row"><input id="customAct" placeholder="e.g. revising DBMS notes"><button class="btn" onclick="checkinCustom()">Log</button></div>
+      <p class="small" id="trackingNow"></p>
+    </div>
+    <h2>Your day, minute by minute</h2>
+    <div class="card"><div class="timeline" id="timeline"></div></div>
+  </section>
+
+  <!-- MONEY -->
+  <section class="view" id="view-money">
+    <h2>Money</h2>
+    <div class="card">
+      <div class="row between"><span class="small">All accounts</span><span class="bignum tabnum" id="moneyTotal">&#8377;0</span></div>
+      <p class="small" id="moneyNote"></p>
+    </div>
+    <div id="bankCards"></div>
+    <div class="card">
+      <div class="small">Add money movement</div>
+      <label>Account</label>
+      <select id="mAccount"><option value="sbi">SBI</option><option value="bob">Bank of Baroda</option><option value="indian">Indian Bank</option></select>
+      <label>Type</label>
+      <select id="mType"><option value="debit">Debit (spent)</option><option value="credit">Credit (received)</option></select>
+      <label>Amount (&#8377;)</label>
+      <input id="mAmount" type="number" min="1" placeholder="e.g. 250">
+      <label>Paid to / received from</label>
+      <input id="mWho" placeholder="e.g. Zomato, Dad">
+      <label>Transaction ID (from bank SMS, optional)</label>
+      <input id="mTxn" placeholder="e.g. UPI/123456789">
+      <label>Tag (category)</label>
+      <div id="tagChips"></div>
+      <div style="margin-top:14px"><button class="btn" onclick="addMoney()">Save entry</button></div>
+    </div>
+    <div class="card">
+      <div class="small">Where the money went (this month, debits)</div>
+      <div id="spendByTag"></div>
+    </div>
+    <div class="card">
+      <div class="small">Recent entries</div>
+      <ul class="clean" id="moneyList"></ul>
+    </div>
+  </section>
+
+  <!-- NOTES -->
+  <section class="view" id="view-notes">
+    <h2>Notes</h2>
+    <div class="card">
+      <div class="small">New branch / note</div>
+      <div class="row" style="margin-top:8px">
+        <input id="newNoteTitle" placeholder="Title, e.g. DSA — Arrays" style="flex:2">
+        <button class="btn" onclick="addNote()">Add</button>
+      </div>
+      <p class="small">Tap a note to open it. Add sub-notes inside it to branch deeper.</p>
+    </div>
+    <div id="notesRoot"></div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section class="view" id="view-roadmap">
+    <h2>Roadmap &mdash; 731 days</h2>
+    <div id="roadmapRoot"></div>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="view" id="view-profile">
+    <h2>Profile</h2>
+    <div class="card">
+      <div class="row" style="margin-top:4px">
+        <div class="grow"><div class="small">Days active</div><div class="bignum tabnum" id="statDays">0</div></div>
+        <div class="grow"><div class="small">Current streak</div><div class="bignum tabnum" id="statStreak">0</div></div>
+        <div class="grow"><div class="small">Longest streak</div><div class="bignum tabnum" id="statLongest">0</div></div>
+      </div>
+    </div>
+    <h2>Heat map &mdash; tasks completed</h2>
+    <div class="card"><div class="heat" id="heatmap"></div>
+      <p class="small">Darker green = more of the day's tasks completed. Empty = no tasks done that day. Days are frozen once they pass &mdash; no rewriting history.</p>
+    </div>
+    <h2>Your data</h2>
+    <div class="card">
+      <p class="small">Your data lives only on this device, in this browser. Nothing is sent anywhere. Back it up regularly:</p>
+      <div class="row">
+        <button class="btn" onclick="exportData()">Export backup (JSON)</button>
+        <button class="btn ghost" onclick="document.getElementById('importFile').click()">Import backup</button>
+        <input type="file" id="importFile" accept="application/json" class="hidden" onchange="importData(event)">
+      </div>
+      <p class="small" id="dataInfo"></p>
+      <p class="small" style="margin-top:14px">Developer: <b>Yuvraj Gupta</b><br>
+      <a href="https://www.linkedin.com/in/yuvraj3101/" target="_blank" rel="noopener">LinkedIn</a> &middot;
+      <a href="https://www.instagram.com/yuv.i.31/" target="_blank" rel="noopener">Instagram</a> &middot;
+      <a href="https://github.com/yuvi31dotin" target="_blank" rel="noopener">GitHub</a><br>
+      Support: UPI <b>yuvrajguptait@oksbi</b></p>
+    </div>
+  </section>
+</main>
+
+<nav><div class="navinner" id="nav"></div></nav>
+<div class="toast" id="toast"></div>
+<footer><p class="small">BetterMe &middot; free, private, offline-first. Built by Yuvraj Gupta.</p></footer>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const PLAN_START=new Date(2026,11,3); // 3 Dec 2026
+const IST='Asia/Kolkata';
+function todayKey(d){ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function dayNum(d){ d=d||new Date(); return Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-PLAN_START)/86400000)+1; }
+function fmtMin(m){ m=Math.max(0,Math.round(m)); const h=Math.floor(m/60); return h? h+'h '+(m%60? (m%60)+'m':'') : m+'m'; }
+function fmtTime(d){ return d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:IST}); }
+function esc(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',2200); }
+
+/* ---------- seed data ---------- */
+const HABITS_SEED=[
+ {id:'h1',name:'DSA problem of the day',streak:0,last:null},
+ {id:'h2',name:'SQL practice',streak:0,last:null},
+ {id:'h3',name:'3 meals + 1 extra (milk / eggs / peanuts)',streak:0,last:null},
+ {id:'h4',name:'Workout 30 min',streak:0,last:null},
+ {id:'h5',name:'Phone out of reach at night',streak:0,last:null},
+ {id:'h6',name:'1 discomfort task',streak:0,last:null},
+ {id:'h7',name:'Night report to DWEEK',streak:0,last:null}];
+const DSA30=[['Two Sum',1],['Contains Duplicate',217],['Valid Anagram',242],['Group Anagrams',49],['Top K Frequent Elements',347],['Product of Array Except Self',238],['Valid Sudoku',36],['Longest Consecutive Sequence',128],['Two Sum II',167],['3Sum',15],['Container With Most Water',11],['Trapping Rain Water',42],['Best Time to Buy and Sell Stock',121],['Longest Substring Without Repeating Characters',3],['Longest Repeating Character Replacement',424],['Minimum Window Substring',76],['Valid Parentheses',20],['Min Stack',155],['Evaluate Reverse Polish Notation',150],['Generate Parentheses',22],['Daily Temperatures',739],['Car Fleet',853],['Largest Rectangle in Histogram',84],['Binary Search',704],['Search a 2D Matrix',74],['Koko Eating Bananas',875],['Find Minimum in Rotated Sorted Array',153],['Search in Rotated Sorted Array',33],['Time Based Key-Value Store',981],['Reverse Linked List',206]];
+const PHASES=[
+ {name:'Phase 1 — Java + DSA foundations',months:'Months 1–3',ms:['Java basics for DSA','100 LeetCode problems','SQL basics','OOP + DBMS notes']},
+ {name:'Phase 2 — DSA depth + CS subjects',months:'Months 4–6',ms:['250 LeetCode problems','OS + CN basics','First project shipped','Aptitude practice routine']},
+ {name:'Phase 3 — GCC internship hunt',months:'Months 7–9',ms:['Apply to 10+ GCC internships','Mock interviews ×10','Resume + GitHub polished','1 internship offer']},
+ {name:'Phase 4 — Placement prep',months:'Months 10–12',ms:['400 LeetCode problems','System design basics','Company-wise test patterns','Campus placement rounds']},
+ {name:'Phase 5 — First GCC offer',months:'Months 13–15',ms:['GCC Technology Analyst interviews','Off-campus applications','Offer in hand','Negotiate + accept']},
+ {name:'Phase 6 — First role + 20 LPA push',months:'Months 16–24',ms:['Join first role','Ship real production work','Upskill for next jump','20 LPA band by year 3–4']}];
+const TAGS=['food','travel','clothes','study','recharge','home','health','fun','income','transfer'];
+const BANKS={sbi:{name:'State Bank of India',short:'SBI'},bob:{name:'Bank of Baroda',short:'BoB'},indian:{name:'Indian Bank',short:'Indian Bank'}};
+const CHECKIN_OPTS=['DSA study','College / class','Eating','Phone / reels','Resting','Working out','SQL practice','Project work'];
+
+function defaultState(){
+  return {
+    v:1, goal:'Land a Technology Analyst / SDE role at a Bank GCC (Goldman Sachs, JPMorgan, Morgan Stanley, Bank of America, Visa, Mastercard).',
+    goalDetail:'Java locked · 1 DSA problem a day · SQL from month 2 · first GCC offer by month 18 · 20 LPA band by career year 3–4.',
+    habits:HABITS_SEED.map(h=>({...h})),
+    days:{},           // key -> {tasks:[{id,name,mins,done,removed,working,startedMin,finishedMin}], habitsDone:[ids]}
+    checkins:[],       // {date, activity, startMin, endMin|null}
+    money:[],          // {id,date,account,type,amount,who,txn,tag}
+    notes:[],          // {id,title,body,parentId|null,done}
+    roadmap:PHASES.map(p=>({name:p.name,months:p.months,ms:p.ms.map(m=>({text:m,done:false}))})),
+    created:todayKey()
+  };
+}
+let S;
+try{ S=JSON.parse(localStorage.getItem('betterme_v1'))||defaultState(); }catch(e){ S=defaultState(); }
+if(!S.v) S=defaultState();
+function save(){ localStorage.setItem('betterme_v1',JSON.stringify(S)); }
+
+/* ---------- day tasks ---------- */
+function todayTasks(){
+  const k=todayKey();
+  if(!S.days[k]){
+    const n=dayNum();
+    const dsa=DSA30[(n-1)%DSA30.length];
+    S.days[k]={tasks:[
+      {id:'t'+k+'a',name:'LeetCode '+dsa[1]+' — '+dsa[0],mins:45,done:false,removed:false,working:false,startedMin:null,finishedMin:null},
+      {id:'t'+k+'b',name:'SQL practice',mins:30,done:false,removed:false,working:false,startedMin:null,finishedMin:null},
+      {id:'t'+k+'c',name:'CS subject — OOP / DBMS / OS',mins:45,done:false,removed:false,working:false,startedMin:null,finishedMin:null},
+      {id:'t'+k+'d',name:'Aptitude practice',mins:30,done:false,removed:false,working:false,startedMin:null,finishedMin:null},
+      {id:'t'+k+'e',name:'Project work',mins:30,done:false,removed:false,working:false,startedMin:null,finishedMin:null}
+    ],habitsDone:[]};
+    save();
+  }
+  return S.days[k];
+}
+function minsNow(){ const d=new Date(); return d.getHours()*60+d.getMinutes(); }
+
+/* ---------- nav ---------- */
+const TABS=[['today','Today'],['habits','Habits'],['checkin','Check-in'],['money','Money'],['notes','Notes'],['roadmap','Roadmap'],['profile','Profile']];
+$('#nav').innerHTML=TABS.map(t=>`<button data-tab="${t[0]}" onclick="showTab('${t[0]}')">${t[1]}</button>`).join('');
+function showTab(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  $('#view-'+name).classList.add('active');
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+  renderAll(); window.scrollTo({top:0});
+}
+
+/* ---------- render: today ---------- */
+function renderToday(){
+  $('#todayDate').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:IST});
+  $('#dayNum').textContent=dayNum();
+  $('#goalText').textContent=S.goal;
+  $('#goalDetail').textContent=S.goalDetail;
+  const day=todayTasks();
+  const active=day.tasks.filter(t=>!t.removed);
+  const alloc=active.reduce((a,t)=>a+t.mins,0);
+  const left=active.filter(t=>!t.done).reduce((a,t)=>a+t.mins,0);
+  $('#allocTotal').textContent=fmtMin(alloc);
+  $('#allocLeft').textContent=fmtMin(left);
+  const now=new Date();
+  const istNow=new Date(now.toLocaleString('en-US',{timeZone:IST}));
+  const dayLeftMin=(23-istNow.getHours())*60+(59-istNow.getMinutes());
+  $('#dayLeft').textContent=fmtMin(dayLeftMin);
+  $('#clockChip').textContent='Delhi · '+fmtTime(now);
+  $('#budgetBar').style.width=Math.min(100, alloc? (alloc-left)/alloc*100:0)+'%';
+  const free=dayLeftMin-left;
+  $('#budgetNote').textContent = free>=0
+    ? 'Free time after tasks: '+fmtMin(free)+'.'
+    : 'Over-allocated by '+fmtMin(-free)+' — trim something or extend the day.';
+  const sorted=[...active].sort((a,b)=>(a.done?1:0)-(b.done?1:0));
+  $('#taskList').innerHTML=sorted.map(t=>{
+    const cls=t.done?'done':(t.working?'working':'');
+    const started=t.startedMin!=null? ' · started '+fmtMin(t.startedMin).replace('h ',':') : '';
+    return `<li class="item task ${cls}" data-id="${t.id}">
+      <button class="check ${t.done?'done':t.working?'working':''}" onclick="toggleTask('${t.id}')" aria-label="toggle">${t.done?'✓':t.working?'▶':''}</button>
+      <div class="grow"><div class="tname">${esc(t.name)}</div>
+        <div class="small">${t.done?'Completed'+(t.finishedMin!=null?' · finished '+fmtTime(new Date(new Date().setHours(Math.floor(t.finishedMin/60),t.finishedMin%60))):''):t.working?'Working now'+started:'Not started'}</div></div>
+      <span class="mins">${t.mins}m</span>
+      ${t.done?'':`<button class="btn ghost small" onclick="startTask('${t.id}')">${t.working?'Working…':'Start'}</button>`}
+      ${t.done?'':`<button class="btn ghost small" onclick="removeTask('${t.id}')">✕</button>`}
+    </li>`;}).join('') || '<li class="item">No tasks — add one below.</li>';
+  attachSwipe();
+  const done=active.filter(t=>t.done);
+  const actual=done.reduce((a,t)=>a+((t.finishedMin!=null&&t.startedMin!=null)?t.finishedMin-t.startedMin:t.mins),0);
+  const hd=S.days[todayKey()]? S.days[todayKey()].habitsDone.length:0;
+  $('#dayReview').textContent = done.length
+    ? `Today: ${done.length} of ${active.length} tasks done · allocated ${fmtMin(alloc)} · actual ${fmtMin(actual)} · ${hd} of ${S.habits.length} habits done.`
+    : 'No tasks finished yet today.';
+}
+function toggleTask(id){
+  const day=todayTasks(); const t=day.tasks.find(x=>x.id===id); if(!t) return;
+  t.done=!t.done;
+  if(t.done){ t.working=false; if(t.startedMin==null) t.startedMin=minsNow(); t.finishedMin=minsNow(); }
+  else { t.finishedMin=null; }
+  save(); renderAll();
+}
+function startTask(id){
+  const day=todayTasks(); const t=day.tasks.find(x=>x.id===id); if(!t||t.done) return;
+  day.tasks.forEach(x=>{ if(x.working&&x.id!==id){ x.working=false; }});
+  t.working=!t.working; if(t.working) t.startedMin=minsNow();
+  save(); renderAll();
+}
+function removeTask(id){
+  const day=todayTasks(); const t=day.tasks.find(x=>x.id===id); if(!t) return;
+  if(confirm('Remove this task? It stays counted as given for the day.')){ t.removed=true; t.working=false; save(); renderAll(); }
+}
+function addTask(){
+  const name=$('#newTaskName').value.trim(); const mins=parseInt($('#newTaskMins').value)||30;
+  if(!name){ toast('Type a task name first'); return; }
+  todayTasks().tasks.push({id:'t'+Date.now(),name,mins,done:false,removed:false,working:false,startedMin:null,finishedMin:null});
+  $('#newTaskName').value=''; save(); renderAll(); toast('Task added');
+}
+let swipeX=null,swipeEl=null;
+function attachSwipe(){
+  document.querySelectorAll('#taskList .task').forEach(el=>{
+    el.addEventListener('touchstart',e=>{ swipeX=e.touches[0].clientX; swipeEl=el; },{passive:true});
+    el.addEventListener('touchend',e=>{
+      if(swipeX==null||swipeEl!==el) return;
+      const dx=e.changedTouches[0].clientX-swipeX; swipeX=null;
+      const id=el.dataset.id;
+      if(dx>70) toggleTask(id); else if(dx<-70) removeTask(id);
+    },{passive:true});
+  });
+}
+</script>
+
+<script>
+/* ---------- habits ---------- */
+function renderHabits(){
+  const k=todayKey(); const day=todayTasks();
+  $('#habitList').innerHTML=S.habits.map(h=>{
+    const done=day.habitsDone.includes(h.id);
+    return `<li class="item">
+      <button class="check ${done?'done':''}" onclick="toggleHabit('${h.id}')">${done?'✓':''}</button>
+      <div class="grow"><div>${esc(h.name)}</div><div class="small">Streak: ${h.streak} day${h.streak===1?'':'s'}</div></div>
+      <button class="btn ghost small" onclick="removeHabit('${h.id}')">✕</button></li>`;}).join('');
+}
+function toggleHabit(id){
+  const k=todayKey(); const day=todayTasks();
+  const h=S.habits.find(x=>x.id===id); if(!h) return;
+  const i=day.habitsDone.indexOf(id);
+  if(i>=0){ day.habitsDone.splice(i,1); }
+  else{
+    day.habitsDone.push(id);
+    const y=new Date(); y.setDate(y.getDate()-1);
+    h.streak = (h.last===todayKey(y)) ? h.streak+1 : 1;
+    h.last=k;
+  }
+  save(); renderAll();
+}
+function addHabit(){
+  const name=$('#newHabitName').value.trim(); if(!name){ toast('Type a habit name first'); return; }
+  S.habits.push({id:'h'+Date.now(),name,streak:0,last:null});
+  $('#newHabitName').value=''; save(); renderAll(); toast('Habit added');
+}
+function removeHabit(id){ if(confirm('Remove this habit?')){ S.habits=S.habits.filter(h=>h.id!==id); save(); renderAll(); } }
+
+/* ---------- check-in ---------- */
+function renderCheckin(){
+  $('#checkinChips').innerHTML=CHECKIN_OPTS.map(o=>`<span class="chip" onclick="checkin('${esc(o)}')">${esc(o)}</span>`).join('');
+  const open=S.checkins.find(c=>c.endMin==null);
+  $('#trackingNow').textContent = open ? `Tracking: ${open.activity} since ${fmtTime(new Date(new Date().setHours(Math.floor(open.startMin/60),open.startMin%60)))}` : 'Nothing being tracked right now.';
+  const k=todayKey();
+  const segs=S.checkins.filter(c=>c.date===k).slice().reverse();
+  $('#timeline').innerHTML = segs.length ? segs.map(c=>{
+    const st=fmtTime(new Date(new Date().setHours(Math.floor(c.startMin/60),c.startMin%60)));
+    const en=c.endMin==null?'now':fmtTime(new Date(new Date().setHours(Math.floor(c.endMin/60),c.endMin%60)));
+    const dur=c.endMin==null? minsNow()-c.startMin : c.endMin-c.startMin;
+    return `<div class="seg"><div class="t">${st} – ${en} · ${fmtMin(dur)}</div><div>${esc(c.activity)}</div></div>`;}).join('')
+    : '<p class="small">No check-ins yet today. Tap an activity above to start tracking.</p>';
+}
+function checkin(activity){
+  const open=S.checkins.find(c=>c.endMin==null);
+  if(open && open.activity===activity){ toast('Already tracking '+activity); return; }
+  if(open) open.endMin=minsNow();
+  S.checkins.push({date:todayKey(),activity,startMin:minsNow(),endMin:null});
+  save(); renderAll(); toast('Tracking: '+activity);
+}
+function checkinCustom(){
+  const v=$('#customAct').value.trim(); if(!v){ toast('Type what you are doing'); return; }
+  $('#customAct').value=''; checkin(v);
+}
+
+/* ---------- money ---------- */
+function renderMoney(){
+  const total=S.money.reduce((a,m)=>a+(m.type==='credit'?m.amount:-m.amount),0);
+  $('#moneyTotal').innerHTML='&#8377;'+total.toLocaleString('en-IN');
+  const m=new Date().getMonth(), y=new Date().getFullYear();
+  const monthOut=S.money.filter(x=>x.type==='debit'&&new Date(x.date).getMonth()===m&&new Date(x.date).getFullYear()===y)
+    .reduce((a,x)=>a+x.amount,0);
+  $('#moneyNote').textContent='Spent this month: ₹'+monthOut.toLocaleString('en-IN')+' · '+S.money.length+' entries on record.';
+  $('#bankCards').innerHTML=Object.keys(BANKS).map(k=>{
+    const b=BANKS[k];
+    const cr=S.money.filter(x=>x.account===k&&x.type==='credit').reduce((a,x)=>a+x.amount,0);
+    const db=S.money.filter(x=>x.account===k&&x.type==='debit').reduce((a,x)=>a+x.amount,0);
+    return `<div class="card"><div class="row between"><b>${b.name}</b><span class="pill">${b.short}</span></div>
+      <div class="row" style="margin-top:8px">
+        <div class="grow"><div class="small">Credit</div><div class="bignum tabnum" style="font-size:22px">+&#8377;${cr.toLocaleString('en-IN')}</div></div>
+        <div class="grow"><div class="small">Debit</div><div class="bignum tabnum" style="font-size:22px">&minus;&#8377;${db.toLocaleString('en-IN')}</div></div>
+        <div class="grow"><div class="small">Balance</div><div class="bignum tabnum" style="font-size:22px">&#8377;${(cr-db).toLocaleString('en-IN')}</div></div>
+      </div></div>`;}).join('');
+  let selTag='food';
+  $('#tagChips').innerHTML=TAGS.map(t=>`<span class="chip ${t===selTag?'sel':''}" data-tag="${t}" onclick="pickTag('${t}')">${t}</span>`).join('');
+  const byTag={};
+  S.money.filter(x=>x.type==='debit'&&new Date(x.date).getMonth()===m&&new Date(x.date).getFullYear()===y)
+    .forEach(x=>{ byTag[x.tag]=(byTag[x.tag]||0)+x.amount; });
+  $('#spendByTag').innerHTML=Object.keys(byTag).length
+    ? Object.entries(byTag).sort((a,b)=>b[1]-a[1]).map(([t,a])=>`<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${t}</span><b class="tabnum">&#8377;${a.toLocaleString('en-IN')}</b></div>`).join('')
+    : '<p class="small">No spending logged this month yet.</p>';
+  $('#moneyList').innerHTML=S.money.slice().reverse().slice(0,20).map(x=>{
+    const sign=x.type==='credit'?'+':'−';
+    return `<li class="item"><div class="grow"><div>${sign} &#8377;${x.amount.toLocaleString('en-IN')} · ${esc(x.who||'—')}</div>
+      <div class="small">${BANKS[x.account].short} · ${x.tag}${x.txn?' · '+esc(x.txn):''} · ${x.date}</div></div>
+      <button class="btn ghost small" onclick="removeMoney('${x.id}')">✕</button></li>`;}).join('') || '<li class="item">No entries yet.</li>';
+}
+let currentTag='food';
+function pickTag(t){ currentTag=t; document.querySelectorAll('#tagChips .chip').forEach(c=>c.classList.toggle('sel',c.dataset.tag===t)); }
+function addMoney(){
+  const amount=parseInt($('#mAmount').value);
+  if(!amount||amount<=0){ toast('Enter an amount'); return; }
+  S.money.push({id:'m'+Date.now(),date:todayKey(),account:$('#mAccount').value,type:$('#mType').value,
+    amount,who:$('#mWho').value.trim(),txn:$('#mTxn').value.trim(),tag:currentTag});
+  $('#mAmount').value=''; $('#mWho').value=''; $('#mTxn').value='';
+  save(); renderAll(); toast('Saved to '+BANKS[$('#mAccount').value].short);
+}
+function removeMoney(id){ if(confirm('Delete this entry?')){ S.money=S.money.filter(x=>x.id!==id); save(); renderAll(); } }
+
+/* ---------- notes ---------- */
+function renderNotes(){
+  const roots=S.notes.filter(n=>!n.parentId);
+  $('#notesRoot').innerHTML=roots.length? roots.map(n=>noteHtml(n,0)).join('') : '<div class="card"><p class="small">No notes yet. Create your first branch above — e.g. "DSA" — then add sub-notes inside it.</p></div>';
+}
+function noteHtml(n,depth){
+  const kids=S.notes.filter(x=>x.parentId===n.id);
+  const doneKids=kids.filter(k=>k.done).length;
+  return `<div class="card" style="margin-left:${depth*16}px">
+    <div class="row between"><b>${esc(n.title)}</b><span class="pill">${kids.length? doneKids+'/'+kids.length+' done':(n.done?'done':'open')}</span></div>
+    ${n.body?`<p class="small">${esc(n.body)}</p>`:''}
+    <div class="row" style="margin-top:8px; flex-wrap:wrap">
+      <button class="btn ghost small" onclick="toggleNote('${n.id}')">${n.done?'Reopen':'Mark done'}</button>
+      <button class="btn ghost small" onclick="addSubNote('${n.id}')">+ Sub-note</button>
+      <button class="btn ghost small" onclick="editNoteBody('${n.id}')">Edit note</button>
+      <button class="btn ghost small" onclick="removeNote('${n.id}')">✕</button>
+    </div>
+    ${kids.map(k=>noteHtml(k,depth+1)).join('')}
+  </div>`;
+}
+function addNote(){
+  const t=$('#newNoteTitle').value.trim(); if(!t){ toast('Type a title first'); return; }
+  S.notes.push({id:'n'+Date.now(),title:t,body:'',parentId:null,done:false});
+  $('#newNoteTitle').value=''; save(); renderAll(); toast('Branch added');
+}
+function addSubNote(pid){
+  const t=prompt('Sub-note title:'); if(!t) return;
+  S.notes.push({id:'n'+Date.now(),title:t,body:'',parentId:pid,done:false});
+  save(); renderAll();
+}
+function editNoteBody(id){
+  const n=S.notes.find(x=>x.id===id); if(!n) return;
+  const b=prompt('Note text:',n.body||''); if(b===null) return;
+  n.body=b; save(); renderAll();
+}
+function toggleNote(id){ const n=S.notes.find(x=>x.id===id); if(n){ n.done=!n.done; save(); renderAll(); } }
+function removeNote(id){
+  if(!confirm('Delete this note and its sub-notes?')) return;
+  const kill=(x)=>{ S.notes.filter(c=>c.parentId===x).forEach(c=>kill(c.id)); S.notes=S.notes.filter(c=>c.id!==x); };
+  kill(id); save(); renderAll();
+}
+
+/* ---------- roadmap ---------- */
+function renderRoadmap(){
+  $('#roadmapRoot').innerHTML=S.roadmap.map((p,pi)=>`
+    <div class="card"><div class="row between"><b>${esc(p.name)}</b><span class="pill">${esc(p.months)}</span></div>
+    <ul class="clean">${p.ms.map((m,mi)=>`
+      <li class="item"><button class="check ${m.done?'done':''}" onclick="toggleMs(${pi},${mi})">${m.done?'✓':''}</button>
+      <div class="grow ${m.done?'':''}" style="${m.done?'text-decoration:line-through;color:var(--muted)':''}">${esc(m.text)}</div></li>`).join('')}</ul></div>`).join('');
+}
+function toggleMs(pi,mi){ S.roadmap[pi].ms[mi].done=!S.roadmap[pi].ms[mi].done; save(); renderAll(); }
+
+/* ---------- profile / heatmap ---------- */
+function renderProfile(){
+  const keys=Object.keys(S.days).sort();
+  const activeDays=keys.filter(k=>S.days[k].tasks.some(t=>t.done)||S.days[k].habitsDone.length>0);
+  $('#statDays').textContent=activeDays.length;
+  let streak=0,longest=0,cur=0,prev=null;
+  activeDays.forEach(k=>{
+    const d=new Date(k+'T00:00:00');
+    if(prev && (d-prev)===86400000) cur++; else cur=1;
+    longest=Math.max(longest,cur); prev=d;
+  });
+  const todayActive=activeDays.includes(todayKey());
+  streak=todayActive?cur:0;
+  $('#statStreak').textContent=streak;
+  $('#statLongest').textContent=longest;
+  const cells=[];
+  const end=new Date(); end.setHours(0,0,0,0);
+  for(let i=181;i>=0;i--){
+    const d=new Date(end); d.setDate(d.getDate()-i);
+    const k=todayKey(d); const day=S.days[k];
+    let lvl=0;
+    if(day){ const act=day.tasks.filter(t=>!t.removed); const done=act.filter(t=>t.done).length;
+      const ratio=act.length?done/act.length:0;
+      lvl=ratio===0?0:ratio<0.34?1:ratio<0.67?2:ratio<1?3:4; }
+    cells.push(`<div class="l${lvl}" title="${k}"></div>`);
+  }
+  $('#heatmap').innerHTML=cells.join('');
+  const bytes=new Blob([JSON.stringify(S)]).size;
+  $('#dataInfo').textContent='Stored on this device: '+S.money.length+' money entries · '+S.checkins.length+' check-ins · '+S.notes.length+' notes · '+Object.keys(S.days).length+' days · ~'+Math.round(bytes/1024)+' KB.';
+}
+
+/* ---------- export / import ---------- */
+function exportData(){
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='betterme-backup-'+todayKey()+'.json';
+  a.click(); URL.revokeObjectURL(a.href); toast('Backup downloaded');
+}
+function importData(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.v) throw 0; S=d; save(); renderAll(); toast('Backup restored'); }
+    catch(e){ toast('That file is not a BetterMe backup'); } };
+  r.readAsText(f);
+}
+
+/* ---------- render all / init ---------- */
+function renderAll(){ renderToday(); renderHabits(); renderCheckin(); renderMoney(); renderNotes(); renderRoadmap(); renderProfile(); }
+showTab('today');
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('service-worker.js').catch(()=>{}); }
+setInterval(()=>{ const el=$('#clockChip'); if(el) el.textContent='Delhi · '+fmtTime(new Date()); },30000);
+</script>
+</body>
+</html>
