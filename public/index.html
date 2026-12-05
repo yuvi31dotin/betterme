@@ -8,6 +8,16 @@
 <title>BetterMe — Life OS</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/logo.png" type="image/png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<script>
+/* v2.4.4: image fallbacks — a missing asset must never render as a broken
+ * image or an alt-text blob. __logoFB is the BetterMe check-leaf mark as an
+ * inline SVG; the probe below also swaps the favicon if logo.png is gone. */
+window.__logoFB='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 96 96\'><rect x=\'3\' y=\'3\' width=\'90\' height=\'90\' rx=\'23\' fill=\'%23141417\'/><path d=\'M24 51 L40 66 L67 35\' fill=\'none\' stroke=\'%23ffffff\' stroke-width=\'9.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/><path d=\'M67 35 C66 24.5 72.5 16.5 84 15.5 C85 26.5 78.5 34 67 35 Z\' fill=\'%23ffffff\'/></svg>';
+window.__imgLogoErr=function(img){ img.onerror=null; img.src=window.__logoFB; };
+window.__imgHideErr=function(img){ img.onerror=null; img.style.display='none'; };
+(function(){ var i=new Image(); i.onerror=function(){ var l=document.querySelector('link[rel="icon"]'); if(l) l.href=window.__logoFB; }; i.src='assets/logo.png'; })();
+</script>
 <link rel="apple-touch-icon" href="icons/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -291,8 +301,6 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
 .heatcols{flex:1; min-width:0}
 .heatmonths{display:grid; grid-template-columns:repeat(26,10px); gap:2.5px; font-size:9px; color:var(--muted); height:13px; margin-bottom:2.5px}
 .heatmonths span{width:10px; overflow:visible; white-space:nowrap}
-.gsbar{height:8px; border-radius:99px; background:var(--heat0); overflow:hidden; margin-top:12px}
-.gsfill{height:100%; background:var(--green); border-radius:99px; transition:width .3s ease}
 .gsrow{display:flex; gap:11px; align-items:center; width:100%; padding:11px 2px; border:0; border-bottom:1px solid var(--line); background:transparent; color:inherit; font:inherit; cursor:pointer; text-align:left}
 .gsrow:last-of-type{border-bottom:0}
 .gsrow:active{background:var(--heat0)}
@@ -340,19 +348,36 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
 .daypick{display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line); border-radius:999px; padding:5px 10px; font-size:13px; font-weight:600; cursor:pointer}
 .daypick input{margin:0}
 
-/* ===== v2.4.3: swipe underlays — only the active side shows ===== */
-.taskunder{transition:background .15s}
+/* ===== v2.4.4: swipe underlays — fully hidden at rest; JS fades them in
+ * only while a drag is active (opacity proportional to |dx|/70). The row
+ * face is opaque and stacked above, so nothing bleeds through when idle. */
+.taskunder{opacity:0; pointer-events:none; z-index:0}
+.taskrow{z-index:1}
 .taskwrap.sw-r .taskunder{background:var(--green)}
 .taskwrap.sw-l .taskunder{background:var(--red)}
 .taskwrap.sw-r .taskunder .u-rem{opacity:0}
 .taskwrap.sw-l .taskunder .u-done{opacity:0}
+
+/* ===== v2.4.4: clock strip toggle + today's note ===== */
+.stripbtn{appearance:none; background:none; border:0; padding:0; margin:0; font:inherit; color:inherit; cursor:pointer; text-align:left; flex:none}
+.stripbtn:active{opacity:.7}
+.clockstrip .grow{min-width:0}
+.stripnote{display:flex; align-items:baseline; gap:6px; margin-top:3px; cursor:pointer; min-width:0}
+.stripnotetext{font-size:13.5px; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0}
+.stripnotetext.ph{color:var(--muted)}
+
+/* ===== v2.4.4: bank logos on a uniform white tile (dark logos stay visible) */
+.banktile{display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; background:#fff; border:1px solid var(--line); border-radius:9px; padding:3px; box-sizing:border-box; flex:none}
+.banktile img{max-width:100%; max-height:100%; object-fit:contain; display:block}
+.banktile.sm{width:30px; height:30px; border-radius:8px}
+.bankrow{color:var(--text)}
 </style>
 </head>
 <body>
 <header class="topbar">
   <div class="hrow2">
     <button class="hambtn" onclick="openDrawer()" aria-label="Open menu">&#9776;</button>
-    <img class="logoimg" src="assets/logo.png" alt="BetterMe logo">
+    <img class="logoimg" src="assets/logo.png" alt="BetterMe logo" onerror="__imgLogoErr(this)">
     <div class="grow">
       <h1>BetterMe</h1>
       <div class="sub" id="headSub">Life OS</div>
@@ -361,7 +386,7 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
 </header>
 <div class="backdrop hidden" id="drawerBackdrop" onclick="closeDrawer()"></div>
 <aside class="drawer" id="drawer" aria-hidden="true">
-  <div class="drawerhead"><img class="logoimg" src="assets/logo.png" alt=""><b>BetterMe</b><button class="hambtn x" onclick="closeDrawer()" aria-label="Close menu">&#10005;</button></div>
+  <div class="drawerhead"><img class="logoimg" src="assets/logo.png" alt="" onerror="__imgLogoErr(this)"><b>BetterMe</b><button class="hambtn x" onclick="closeDrawer()" aria-label="Close menu">&#10005;</button></div>
   <nav id="drawerList"></nav>
 </aside>
 <main>
@@ -398,8 +423,12 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
     </div>
 
     <div class="card clockstrip">
-      <div class="stripclock tabnum" id="stripClock">--:--:--</div>
-      <div class="grow"><div id="stripDate" style="font-weight:700"></div><div class="small" id="stripLeft"></div></div>
+      <button class="stripbtn" id="stripClockBtn" onclick="toggleStripClock()" title="Tap to switch: clock / time left today" aria-label="Switch clock display"><span class="stripclock tabnum" id="stripClock">--:--:--</span></button>
+      <div class="grow">
+        <div id="stripDate" style="font-weight:700"></div>
+        <div class="small" id="stripLeft"></div>
+        <div class="stripnote" id="stripNote" onclick="editDayNote()" title="Tap to edit today's note"><span class="tiny" style="font-weight:700; letter-spacing:.04em">NOTE</span><span class="stripnotetext ph" id="dayNoteText">Add a note for today&hellip;</span><span class="tiny" aria-hidden="true">&#9998;</span></div>
+      </div>
     </div>
 
     <div class="card hidden" id="getStarted"></div>
@@ -442,8 +471,8 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
     </div>
 
     <div class="card" id="tasksCard">
-      <div class="row"><h3 style="margin:0">Today&rsquo;s tasks</h3><span class="chip right" id="taskCount"></span><button class="btn small" onclick="openTaskSheet()">+ Add task</button></div>
-      <p class="small" style="margin-top:6px">Swipe a block right to complete it, left to remove it &mdash; or use its buttons. &ldquo;I&rsquo;m working on it&rdquo; starts the block&rsquo;s clock. &ldquo;+ Add task&rdquo; adds a one-off task for today only; daily blocks come from your template. Blocks can&rsquo;t be deleted, and removed blocks still count as given.</p>
+      <div class="row"><h3 style="margin:0">Today&rsquo;s tasks</h3><span class="chip right" id="taskCount"></span><button class="btn small ghost" onclick="openBlockSheet()">&#65291; Add block</button><button class="btn small" onclick="openTaskSheet()">+ Add task</button></div>
+      <p class="small" style="margin-top:6px">Swipe a block right to complete it, left to remove it &mdash; or use its buttons. &ldquo;I&rsquo;m working on it&rdquo; starts the block&rsquo;s clock. &ldquo;+ Add task&rdquo; adds a one-off task for today only. &ldquo;&#65291; Add block&rdquo; creates a daily block right here, and the &#9998; on a block edits it &mdash; no trip to Settings. Blocks can&rsquo;t be deleted, and removed blocks still count as given.</p>
       <div id="taskList" style="margin-top:10px"></div>
       <div id="removedList"></div>
     </div>
@@ -745,7 +774,7 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
       <h3>Account &amp; sync</h3>
       <div class="card">
         <div id="bmLoggedOut">
-          <div style="text-align:center; margin:2px 0 10px"><img src="assets/logo.png" alt="BetterMe logo" style="width:64px; height:64px; border-radius:16px"></div>
+          <div style="text-align:center; margin:2px 0 10px"><img src="assets/logo.png" alt="BetterMe logo" style="width:64px; height:64px; border-radius:16px" onerror="__imgLogoErr(this)"></div>
           <p class="small" style="margin-top:0">Create a free account to sync BetterMe across your phone and laptop. No account? The app still works fully on this device &mdash; your data stays in this browser.</p>
           <div id="googleBtnWrap" class="hidden" style="margin:12px 0">
             <div id="googleBtn"></div>
@@ -835,8 +864,8 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
     <!-- ABOUT -->
     <div class="morepane hidden" id="more-about">
       <div class="card">
-        <img class="aboutphoto" src="assets/about-photo.jpg" alt="Yuvraj Gupta, developer of BetterMe">
-        <div class="row"><img src="assets/logo.png" alt="" style="width:38px; height:38px; border-radius:10px"><h3 style="margin:0">About BetterMe</h3></div>
+        <img class="aboutphoto" src="assets/about-photo.jpg" alt="Yuvraj Gupta, developer of BetterMe" onerror="__imgHideErr(this)">
+        <div class="row"><img src="assets/logo.png" alt="" style="width:38px; height:38px; border-radius:10px" onerror="__imgLogoErr(this)"><h3 style="margin:0">About BetterMe</h3></div>
         <p class="small">A personal Life OS: habits, daily blocks, time tracking, money and a long-range roadmap. Free, private, offline-first &mdash; your data stays yours.</p>
         <p><b>Developed by Yuvraj Gupta</b></p>
         <div>
@@ -848,7 +877,7 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
       <div class="card">
         <h3 style="margin-top:0">Support BetterMe</h3>
         <p class="small">If BetterMe helps you, you can support its development:</p>
-        <img class="qrimg" src="assets/support-qr.png" alt="UPI QR code — scan to support BetterMe">
+        <img class="qrimg" src="assets/support-qr.png" alt="UPI QR code — scan to support BetterMe" onerror="__imgHideErr(this)">
         <p style="text-align:center">UPI: <b>yuvrajguptait@oksbi</b></p>
       </div>
     </div>
@@ -960,7 +989,7 @@ function defaultState(){
   const tk=todayKey();
   return {
     v:2, created:tk, agentToken:null,
-    settings:{ theme:'auto', planStart:tk, planTotal:731, moneyFloor:0, textSize:'comfortable',
+    settings:{ theme:'auto', planStart:tk, planTotal:731, moneyFloor:0, textSize:'comfortable', stripClock:'time',
       navTabs:['today','calendar','habits','notes','stats','clock','muse','more'],
       goal:'', goalPhoto:null, goalDetail:'', hideGetStarted:false },
     profile:{ name:'', avatar:null },
@@ -977,6 +1006,7 @@ function defaultState(){
     roadmap:[],   // {id,name,milestones:[{id,text,done}]}
     trips:[],   // {id,name,journal,expenses:[{id,label,amount,date}]}
     chat:[],    // Muse-tab chat {role:'user'|'assistant', content} — last 30 kept
+    dayNotes:{},   // v2.4.4: key -> one-line note for that day, shown on the Today clock strip
     focusSessions:[], // {id,date,mins,note}
     alarms:[]   // {id,time,label,firedKey}
   };
@@ -999,6 +1029,8 @@ function migrateState(){
   if(!Array.isArray(S.money.entries)) S.money.entries=[];
   // v2.4.3 addition — one-off tasks per day; filled in, never wiping data
   if(!S.adhoc || typeof S.adhoc!=='object' || Array.isArray(S.adhoc)) S.adhoc={};
+  // v2.4.4 addition — per-day notes for the Today clock strip
+  if(!S.dayNotes || typeof S.dayNotes!=='object' || Array.isArray(S.dayNotes)) S.dayNotes={};
 }
 migrateState();
 function save(){ localStorage.setItem(STATE_KEY, JSON.stringify(S)); }
@@ -1175,23 +1207,47 @@ function removeGoalPhotoSheet(){
 
 /* ---- block editor (adds to the daily template — applies from tomorrow) ---- */
 const DAYLBL=['Su','Mo','Tu','We','Th','Fr','Sa'];
-function openBlockSheet(){
-  openSheet('Add a block',
-    '<label>Title</label><input id="shBlkTitle" placeholder="Block title" onkeydown="if(event.key===\'Enter\')saveBlockSheet()">'+
-    '<label>Sub-line</label><input id="shBlkSub" placeholder="One-line description">'+
-    '<div class="row"><div><label>Minutes</label><input type="number" id="shBlkMins" min="1" value="30"></div>'+
-    '<div><label>Start time</label><input type="time" id="shBlkStart" value="09:00"></div></div>'+
-    '<label>Days</label><div class="row tight" id="shBlkDays">'+DAYLBL.map((d,i)=>'<label class="daypick"><input type="checkbox" class="cb shDay" value="'+i+'" checked>'+d+'</label>').join('')+'</div>'+
-    '<p class="small">Blocks join your daily template and appear from tomorrow &mdash; today&rsquo;s list is already set. For a one-off today, use &ldquo;+ Add task&rdquo; on the Today panel instead.</p>'+
-    '<div class="row" style="margin-top:12px"><button class="btn small" onclick="saveBlockSheet()">Add block</button><button class="btn small ghost" onclick="closeSheet()">Cancel</button></div>',
-    ()=>{ const t=$('#shBlkTitle'); if(t) t.focus(); });
+let blockEditId=null;
+function openBlockSheet(editId){
+  const t=editId? S.template.find(x=>x.id===editId) : null;
+  blockEditId=t? t.id : null;
+  openSheet(t? 'Edit block' : 'Add a block',
+    '<label>Title</label><input id="shBlkTitle" placeholder="Block title" onkeydown="if(event.key==\'Enter\')saveBlockSheet()">' +
+    '<label>Sub-line</label><input id="shBlkSub" placeholder="One-line description">' +
+    '<div class="row"><div><label>Minutes</label><input type="number" id="shBlkMins" min="1" value="30"></div>' +
+    '<div><label>Start time</label><input type="time" id="shBlkStart" value="09:00"></div></div>' +
+    '<label>Days</label><div class="row tight" id="shBlkDays">' + DAYLBL.map((d,i)=>'<label class="daypick"><input type="checkbox" class="cb shDay" value="'+i+'" checked>'+d+'</label>').join('') + '</div>' +
+    (t? '<p class="small">Saving updates the template &mdash; and today&rsquo;s copy too, if it hasn&rsquo;t been started yet. Past days never change.</p>'
+      : '<p class="small">Blocks join your daily template and appear from tomorrow &mdash; today&rsquo;s list is already set. For a one-off today, use &ldquo;+ Add task&rdquo; on the Today panel instead.</p>') +
+    '<div class="row" style="margin-top:12px"><button class="btn small" onclick="saveBlockSheet()">' + (t? 'Save block' : 'Add block') + '</button><button class="btn small ghost" onclick="closeSheet()">Cancel</button></div>',
+    ()=>{
+      if(t){
+        $('#shBlkTitle').value=t.title||''; $('#shBlkSub').value=t.sub||'';
+        $('#shBlkMins').value=t.mins||30; $('#shBlkStart').value=t.start||'09:00';
+        const days=Array.isArray(t.days)? t.days : [0,1,2,3,4,5,6];
+        $$('.shDay').forEach(c=>{ c.checked=days.indexOf(+c.value)>-1; });
+      }
+      const i=$('#shBlkTitle'); if(i) i.focus();
+    });
 }
+function openBlockSheetEdit(id){ openBlockSheet(id); }
 function saveBlockSheet(){
   const title=$('#shBlkTitle').value.trim(); if(!title){ toast('Give the block a title'); return; }
   const days=$$('.shDay').filter(c=>c.checked).map(c=>+c.value);
-  S.template.push({ id:uid('tpl'), title:title, sub:$('#shBlkSub').value.trim(),
+  const vals={ title:title, sub:$('#shBlkSub').value.trim(),
     mins:Math.max(1, parseInt($('#shBlkMins').value,10)||30), start:$('#shBlkStart').value||'09:00',
-    days:days.length? days : [0,1,2,3,4,5,6] });
+    days:days.length? days : [0,1,2,3,4,5,6] };
+  if(blockEditId){
+    const t=S.template.find(x=>x.id===blockEditId);
+    blockEditId=null;
+    if(t){
+      Object.assign(t, vals);
+      const rec=S.days[todayKey()];
+      if(rec) rec.tasks.forEach(x=>{ if(x.tplId===t.id && x.status==='todo'){ x.title=vals.title; x.sub=vals.sub; x.mins=vals.mins; x.start=vals.start; } });
+      save(); closeSheet(); renderSettings(); renderGetStarted(); renderToday(); toast('Block updated'); return;
+    }
+  }
+  S.template.push(Object.assign({ id:uid('tpl') }, vals));
   save(); closeSheet(); renderSettings(); renderGetStarted(); renderNextUp(); toast('Block added to the template');
 }
 
@@ -1323,7 +1379,6 @@ function renderGetStarted(){
   if(S.settings.hideGetStarted || doneCount===steps.length){ el.classList.add('hidden'); el.innerHTML=''; return; }
   el.innerHTML='<div class="row"><div class="grow"><h3 style="margin:0">Welcome to BetterMe</h3><p class="small" style="margin:3px 0 0">Set up your Life OS in 3 steps</p></div>'+
     '<button class="pencil" onclick="dismissGetStarted()" aria-label="Dismiss">&#10005;</button></div>'+
-    '<div class="gsbar"><div class="gsfill" style="width:'+Math.round(doneCount/steps.length*100)+'%"></div></div>'+
     '<p class="small" style="margin:6px 0 2px">'+doneCount+' of '+steps.length+' done</p>'+
     steps.map(s=>'<button type="button" class="gsrow'+(s.done?' done':'')+'" onclick="'+s.act+'">'+
       '<span class="tick">'+(s.done?'&#10003;':s.n)+'</span>'+
@@ -1449,7 +1504,7 @@ function taskRowHTML(t, frozen){
     '<div class="taskunder"><span class="u-done">&#10003; Complete</span><span class="u-rem">Remove &#10005;</span></div>'+
     '<div class="taskrow '+st+'" data-id="'+t.id+'">'+
       '<div class="row" style="align-items:flex-start"><div class="grow">'+titleHTML+subHTML+stamp+'</div>'+
-      '<span class="chip">'+esc(fmtMin(t.mins))+' · '+esc(fmtClock(startToMin(t.start)))+'</span></div>'+
+      '<span class="chip">'+esc(fmtMin(t.mins))+' · '+esc(fmtClock(startToMin(t.start)))+'</span>'+((!frozen&&t.tplId)?pencilHTML("openBlockSheetEdit('"+t.tplId+"')"):'')+'</div>'+
       controls+
     '</div></div>';
 }
@@ -1493,7 +1548,9 @@ function attachSwipe(){
       }
       dx=mx;
       row.style.transform='translateX('+dx+'px)';
-      if(wrap){ wrap.classList.toggle('sw-r', dx>10); wrap.classList.toggle('sw-l', dx<-10); }
+      if(wrap){ wrap.classList.toggle('sw-r', dx>10); wrap.classList.toggle('sw-l', dx<-10);
+        const un=wrap.querySelector('.taskunder');
+        if(un) un.style.opacity=String(Math.min(1, Math.abs(dx)/70)); }
     });
     const end=e=>{
       if(pid===null || (e && e.pointerId!==pid)) return;
@@ -1501,7 +1558,8 @@ function attachSwipe(){
       pid=null; mode=null; dx=0;
       row.style.transition='transform .18s cubic-bezier(.22,.9,.3,1)';
       row.style.transform='';
-      if(wrap){ wrap.classList.remove('sw-r'); wrap.classList.remove('sw-l'); }
+      if(wrap){ wrap.classList.remove('sw-r'); wrap.classList.remove('sw-l');
+        const un=wrap.querySelector('.taskunder'); if(un) un.style.opacity='0'; }
       if(wasH){
         if(Math.abs(finalDx)>10){ // swallow the click a real drag leaves behind
           const sup=ev=>{ ev.stopPropagation(); ev.preventDefault(); row.removeEventListener('click', sup, true); };
@@ -1539,7 +1597,7 @@ function reportHTML(k){
     '<p class="small" style="margin-top:2px">Habits followed: '+(hab.length? hab.map(h=>esc(h.name)).join(', ') : 'none logged')+'.</p>';
 }
 function renderReport(){ const el=$('#dailyReport'); if(el) el.innerHTML=reportHTML(todayKey()); }
-function renderToday(){ ensureToday(); renderHeader(); renderGetStarted(); renderNextUp(); renderCheckin(); renderBudget(); renderTasks(); renderReport(); }
+function renderToday(){ ensureToday(); renderHeader(); renderGetStarted(); renderNextUp(); renderCheckin(); renderBudget(); renderTasks(); renderReport(); renderStripNote(); }
 
 /* ================= calendar ================= */
 let calMode='month', calCursor=todayKey(), calSel=todayKey();
@@ -2164,14 +2222,18 @@ function monoColor(name){ let h=0; const s=String(name||''); for(let i=0;i<s.len
  * fully offline. */
 function bankLogoErr(img, domain){
   if(!img.dataset.fb){ img.dataset.fb='1'; img.src='https://www.google.com/s2/favicons?domain='+domain+'&sz=128'; return; }
-  img.style.display='none';
-  if(img.nextElementSibling) img.nextElementSibling.style.display='flex';
+  img.onerror=null;
+  const tile=img.parentElement;
+  if(tile) tile.style.display='none';
+  const holder=tile? tile.parentElement : null;
+  const mono=holder? holder.querySelector('.monogram') : null;
+  if(mono) mono.style.display='flex';
 }
 function bankMarkHTML(name, domain, sm){
   const tile='<span class="monogram'+(sm?' sm':'')+'" style="background:'+monoColor(name)+'" aria-hidden="true">'+esc(bankInitials(name))+'</span>';
   if(!domain) return tile;
-  return '<img class="banklogo'+(sm?' sm':'')+'" src="https://logo.clearbit.com/'+domain+'?size=128" alt="" loading="lazy" '+
-    'onerror="bankLogoErr(this,\''+domain+'\')">'+
+  return '<span class="banktile'+(sm?' sm':'')+'"><img src="https://logo.clearbit.com/'+domain+'?size=128" alt="" loading="lazy" '+
+    'onerror="bankLogoErr(this,\''+domain+'\')"></span>'+
     '<span class="monogram'+(sm?' sm':'')+'" style="background:'+monoColor(name)+'; display:none" aria-hidden="true">'+esc(bankInitials(name))+'</span>';
 }
 /* Bank search (v2.4.2): nothing is listed until the user types. Matching
@@ -2646,10 +2708,63 @@ function heatJump(k){ calSel=k; calCursor=k; showTab('calendar'); }
 function tickStrip(){
   const c=$('#stripClock'); if(!c) return;
   const d=new Date();
-  let h=d.getHours(); const ap=h>=12?'PM':'AM'; h=h%12||12;
-  c.textContent=h+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+' '+ap;
+  const mode=(S.settings&&S.settings.stripClock)||'time';
+  const leftMin=Math.max(0, 1440-nowMin());
+  if(mode==='left'){
+    c.textContent=fmtMin(leftMin)+' left';
+  }else{
+    let h=d.getHours(); const ap=h>=12?'PM':'AM'; h=h%12||12;
+    c.textContent=h+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+' '+ap;
+  }
   const dt=$('#stripDate'); if(dt) dt.textContent=d.toLocaleDateString('en-IN',{weekday:'long', day:'numeric', month:'long'});
-  const lf=$('#stripLeft'); if(lf) lf.textContent=fmtMin(1440-nowMin())+' left today';
+  const lf=$('#stripLeft'); if(lf) lf.textContent= mode==='left'
+    ? 'Now '+d.toLocaleTimeString('en-IN',{hour:'2-digit', minute:'2-digit', hour12:true})+' · tap the clock for the time'
+    : fmtMin(leftMin)+' left today · tap the clock for the countdown';
+}
+/* v2.4.4: tap the Today clock to switch between the live clock and the
+ * time-left-today countdown; the choice persists in settings. */
+function toggleStripClock(){
+  S.settings.stripClock=((S.settings.stripClock||'time')==='time')? 'left' : 'time';
+  save(); tickStrip();
+}
+/* v2.4.4: one-line note for today, living on the clock strip. Stored per
+ * date in S.dayNotes; tap to edit inline, Enter/blur saves, empty clears. */
+function renderStripNote(){
+  const el=$('#dayNoteText'); if(!el) return;
+  const v=(S.dayNotes&&S.dayNotes[todayKey()])||'';
+  el.textContent=v||'Add a note for today…';
+  el.classList.toggle('ph', !v);
+}
+function editDayNote(){
+  const span=$('#dayNoteText'); if(!span || span.dataset.editing) return;
+  const k=todayKey();
+  const current=(S.dayNotes&&S.dayNotes[k])||'';
+  span.dataset.editing='1';
+  const inp=document.createElement('input');
+  inp.className='inlineed'; inp.value=current; inp.placeholder='Add a note for today…';
+  inp.setAttribute('aria-label','Note for today');
+  span.replaceWith(inp);
+  inp.focus(); try{ inp.select(); }catch(e){}
+  let done=false;
+  function finish(commit){
+    if(done) return; done=true;
+    if(commit){
+      if(!S.dayNotes) S.dayNotes={};
+      const v=inp.value.trim();
+      if(v) S.dayNotes[k]=v; else delete S.dayNotes[k];
+      save();
+    }
+    const ns=document.createElement('span');
+    ns.className='stripnotetext'; ns.id='dayNoteText';
+    inp.replaceWith(ns);
+    renderStripNote();
+  }
+  inp.addEventListener('blur', ()=>finish(true));
+  inp.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ e.preventDefault(); finish(true); }
+    else if(e.key==='Escape'){ e.preventDefault(); finish(false); }
+  });
+  inp.addEventListener('click', e=>e.stopPropagation());
 }
 
 /* ================= render all / init ================= */
