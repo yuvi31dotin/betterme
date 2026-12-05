@@ -1,6 +1,18 @@
-# BetterMe v2.1 — Life OS with accounts + cloud sync
+# BetterMe v2.4 — Life OS with accounts + cloud sync
 
 A personal command center: daily tasks with allocated time, habits, "what are you doing right now?" check-ins, money channels, branching notes, a 731-day roadmap, and a profile with streaks and a heat map.
+
+**New in v2.4** (see `CHANGELOG-v2.4.md` for the full list):
+
+- **Blank start** — new accounts and fresh installs start completely empty (no sample data anywhere), with friendly empty states and a dismissible "Get started" checklist on Today. Existing users' data is never touched.
+- **Usernames** — every account has a unique, permanent `@username` plus a phone number, chosen at sign-up (email/password or a one-time claim step on first Google sign-in). Usernames can never be changed. Profile shows your `@username` and a "Find people" search (username + display name only).
+- **Editable everything** — tap any label (goal, block titles, habit names, roadmap phases and milestones, channel names, trip names, note titles) or its pencil to edit it in place.
+- **Indian banks with logos** — money channels are created from a picker of 28 Indian banks + Cash + custom name; each bank shows its real logo (Clearbit) with an offline monogram fallback. Channels and transactions have full add/edit/delete, and every transaction can carry an optional note.
+- **Notes board** — Notes gains a Board view: a large pannable canvas of draggable blocks (positions saved), alongside the tree. Notes can also carry one photo each.
+- **Stats comparison** — compare any two periods (This/Last week, This/Last month, or custom dates) across tasks, habits, tracked time and money, with deltas.
+- **Habit graphs** — each habit toggles between its heat strip and an 8-week bars chart; the Profile heat map gains month/weekday labels and true completion-ratio greens.
+- **Muse chat** — the Muse tab gains a real chat (last 30 messages kept) backed by `POST /api/chat`. It activates only when the app owner sets `ANTHROPIC_API_KEY` on the server; until then it shows a "not switched on" notice and the one-tap computed answers keep working.
+- **Layout** — no more empty side corridors: full-bleed on phone, a 1240px shell with filling grids on desktop. New generated logo everywhere.
 
 **New in v2.1** (see `CHANGELOG-v2.1.md` for the full list):
 
@@ -37,7 +49,7 @@ One Azure Web App runs everything: the API (`/api/...`) and the app itself.
 
 ### What the server stores (per the product plan)
 
-- **users** collection: email, scrypt-hashed password, plan (`free`/`pro`), settings, created date. Passwords are never stored in plain text. For Google accounts it also stores the Google subject ID (`googleSub`); for the MCP connector it stores only the **SHA-256 hash** of the user's agent token — never the token itself.
+- **users** collection: email, scrypt-hashed password, a unique immutable `username` (unique index), `phone`, plan (`free`/`pro`), settings, created date. Passwords are never stored in plain text. For Google accounts it also stores the Google subject ID (`googleSub`); for the MCP connector it stores only the **SHA-256 hash** of the user's agent token — never the token itself.
 - **states** collection: one document per user holding their entire app state as JSON (tasks, habits, check-ins, money, notes, roadmap), with `updatedAt` and a `version` counter.
 - The user can **export everything** (`GET /api/export`, or the "Export all my data" button) and **delete their cloud data or whole account** at any time from the Profile tab.
 
@@ -49,14 +61,18 @@ The app already keeps its entire state as one JSON object on the device. Syncing
 
 | Method | Route | What it does |
 |---|---|---|
-| POST | `/api/auth/signup` | Create account, returns a JWT (30-day session) |
+| POST | `/api/auth/signup` | Create account — requires `email`, `password`, a unique `username` and a `phone`; returns a JWT (30-day session). Duplicate username → `409 {"error":"username_taken"}` |
 | POST | `/api/auth/login` | Log in, returns a JWT |
-| POST | `/api/auth/google` | Google sign-in: verifies a Google ID token server-side (JWKS/RS256), find-or-creates the user, returns a JWT. `501` if Google is not configured |
+| POST | `/api/auth/google` | Google sign-in: verifies a Google ID token server-side (JWKS/RS256), find-or-creates the user, returns a JWT. `501` if Google is not configured. If the account has no username yet, returns `{ needsUsername: true, setupToken }` instead |
+| POST | `/api/auth/claim-username` | Finish a first Google sign-in: `{ setupToken, username, phone }` → creates/claims the account and returns a JWT |
+| GET | `/api/users/check?u=` | Public username availability check → `{ available, valid }` |
+| GET | `/api/users/search?q=` | (JWT auth) Find people by username → up to 10 `{ username, displayName }` |
+| POST | `/api/chat` | (JWT auth) Muse-tab chat. `501 {"error":"chat_not_configured"}` until the owner sets `ANTHROPIC_API_KEY`; otherwise replies with the user's own state as context |
 | GET | `/api/config` | Public config for the frontend: `{ googleClientId }` (null when Google sign-in is off) |
 | POST | `/api/agent-token` | (JWT auth) Mint an MCP agent token — returned once; only its SHA-256 hash is stored |
 | DELETE | `/api/agent-token` | (JWT auth) Revoke the agent token |
 | POST | `/mcp` | MCP endpoint (JSON-RPC). Auth: `Authorization: Bearer <agent-token>`. Tools: `get_state`, `get_summary`, `update_tasks` |
-| GET | `/api/me` | Account info (email, plan, settings) |
+| GET | `/api/me` | Account info (username, phone, email, plan, settings) |
 | GET | `/api/state` | Pull the user's synced app state |
 | PUT | `/api/state` | Push (replace) the user's app state |
 | GET | `/api/export` | Download ALL user data as one JSON file |

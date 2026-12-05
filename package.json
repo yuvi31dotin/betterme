@@ -1,1 +1,18 @@
-{"dependencies":{"express":"^4.19.2","jsonwebtoken":"^9.0.2","mongodb":"^6.8.0"},"description":"BetterMe — Life OS. Personal command center: tasks, habits, check-ins, money, notes, roadmap. Accounts + cloud sync, local-first.","engines":{"node":">=18"},"name":"betterme","private":true,"scripts":{"dev":"node --env-file=.env server/index.js","start":"node server/index.js"},"version":"2.1.0"}
+{
+  "dependencies": {
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.8.0"
+  },
+  "description": "BetterMe \u2014 Life OS. Personal command center: tasks, habits, check-ins, money, notes, roadmap. Accounts + cloud sync, local-first.",
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "betterme",
+  "private": true,
+  "scripts": {
+    "dev": "node --env-file=.env server/index.js",
+    "start": "node server/index.js"
+  },
+  "version": "2.4.0"
+}
