@@ -11,6 +11,10 @@
  *   JWT_SECRET   — long random string used to sign session tokens
  *   GOOGLE_CLIENT_ID — (optional, v2.1) OAuth 2.0 Web client ID for Google
  *                      sign-in. If unset, Google sign-in is disabled (501).
+ *   ANTHROPIC_API_KEY — (optional, v2.4) enables the Muse-tab chat at
+ *                      POST /api/chat. If unset, that route returns 501.
+ *   AI_MODEL     — (optional, v2.4) chat model override;
+ *                  defaults to claude-haiku-4-5-20251001.
  *   PORT         — set automatically by Azure; defaults to 8080 locally
  *
  * The server boots and serves the app even if MongoDB is unreachable;
@@ -52,9 +56,15 @@ function getDb() {
     dbPromise = client.connect()
       .then(() => {
         db = client.db(DB_NAME);
-        // One account per email, one state doc per user.
+        // One account per email, one state doc per user, one account per
+        // username (v2.4). The username index is partial so legacy accounts
+        // created before usernames existed (no username field) don't collide.
         return Promise.all([
           db.collection('users').createIndex({ email: 1 }, { unique: true }),
+          db.collection('users').createIndex(
+            { username: 1 },
+            { unique: true, partialFilterExpression: { username: { $type: 'string' } } }
+          ).catch((e) => { console.warn('[betterme] username index:', e.message); }),
         ]).then(() => db);
       })
       .catch((err) => { dbPromise = null; throw err; });
@@ -89,7 +99,7 @@ function verifyPassword(password, stored) {
 /* ---------------- App + middleware ---------------- */
 
 const app = express();
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '8mb' })); // states can carry user photos (data URLs) since v2.4
 
 // Attach req.db, or 503 if the database isn't reachable yet.
 async function withDb(req, res, next) {
@@ -121,18 +131,64 @@ function signToken(user) {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/* ---------------- Usernames + phone (v2.4) ----------------
+ * Every account has a unique, IMMUTABLE username, bound to the account at
+ * creation (email signup, or the claim step after a first Google sign-in).
+ * No route in this server ever updates a user's username after it is set. */
+
+const USERNAME_RE = /^[a-z][a-z0-9_.]{2,19}$/; // 3–20 chars, starts with a letter
+
+function cleanUsername(raw) {
+  return String(raw || '').trim().toLowerCase();
+}
+function validUsername(u) {
+  return USERNAME_RE.test(u);
+}
+function cleanPhone(raw) {
+  return String(raw || '').replace(/[\s()-]/g, '');
+}
+function validPhone(p) {
+  return /^\+?\d{10,15}$/.test(p);
+}
+async function usernameTaken(db, username) {
+  const found = await db.collection('users').findOne({ username }, { projection: { _id: 1 } });
+  return !!found;
+}
+function dupKeyField(err) {
+  if (!err || err.code !== 11000) return null;
+  if (err.keyPattern && err.keyPattern.username) return 'username';
+  if (err.keyPattern && err.keyPattern.email) return 'email';
+  const msg = String(err.message || '');
+  if (/username/.test(msg)) return 'username';
+  if (/email/.test(msg)) return 'email';
+  return null;
+}
+
 /* ---------------- Auth ---------------- */
 
 app.post('/api/auth/signup', withDb, async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const password = String(req.body.password || '');
+  const username = cleanUsername(req.body.username);
+  const phone = cleanPhone(req.body.phone);
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
   if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+  if (!validUsername(username)) {
+    return res.status(400).json({ error: 'invalid_username', message: 'Username must be 3–20 characters: lowercase letters, digits, underscore or dot, starting with a letter.' });
+  }
+  if (!validPhone(phone)) {
+    return res.status(400).json({ error: 'invalid_phone', message: 'Enter a valid phone number (10–15 digits).' });
+  }
   try {
     const existing = await req.db.collection('users').findOne({ email });
     if (existing) return res.status(409).json({ error: 'An account with this email already exists. Log in instead.' });
+    if (await usernameTaken(req.db, username)) {
+      return res.status(409).json({ error: 'username_taken', message: 'That username is taken. Try another.' });
+    }
     const user = {
       email,
+      username,
+      phone,
       passHash: await hashPassword(password),
       plan: 'free',          // subscription status lives here (free / pro)
       settings: {},          // account-level settings live here
@@ -140,9 +196,11 @@ app.post('/api/auth/signup', withDb, async (req, res) => {
     };
     const result = await req.db.collection('users').insertOne(user);
     user._id = result.insertedId;
-    res.status(201).json({ token: signToken(user), email: user.email, plan: user.plan });
+    res.status(201).json({ token: signToken(user), email: user.email, username: user.username, phone: user.phone, plan: user.plan });
   } catch (err) {
-    if (err && err.code === 11000) return res.status(409).json({ error: 'An account with this email already exists. Log in instead.' });
+    const dup = dupKeyField(err);
+    if (dup === 'username') return res.status(409).json({ error: 'username_taken', message: 'That username is taken. Try another.' });
+    if (dup === 'email') return res.status(409).json({ error: 'An account with this email already exists. Log in instead.' });
     console.error('[betterme] signup failed:', err.message);
     res.status(500).json({ error: 'Signup failed. Try again.' });
   }
@@ -153,10 +211,10 @@ app.post('/api/auth/login', withDb, async (req, res) => {
   const password = String(req.body.password || '');
   try {
     const user = await req.db.collection('users').findOne({ email });
-    if (!user || !(await verifyPassword(password, user.passHash))) {
+    if (!user || !user.passHash || !(await verifyPassword(password, user.passHash))) {
       return res.status(401).json({ error: 'Wrong email or password.' });
     }
-    res.json({ token: signToken(user), email: user.email, plan: user.plan || 'free' });
+    res.json({ token: signToken(user), email: user.email, username: user.username || null, phone: user.phone || null, plan: user.plan || 'free' });
   } catch (err) {
     console.error('[betterme] login failed:', err.message);
     res.status(500).json({ error: 'Login failed. Try again.' });
@@ -169,7 +227,45 @@ app.get('/api/me', withDb, requireAuth, async (req, res) => {
     { projection: { passHash: 0, agentTokenHash: 0 } }
   );
   if (!user) return res.status(404).json({ error: 'Account not found.' });
-  res.json({ email: user.email, plan: user.plan || 'free', settings: user.settings || {}, createdAt: user.createdAt });
+  res.json({
+    username: user.username || null,
+    phone: user.phone || null,
+    email: user.email,
+    plan: user.plan || 'free',
+    settings: user.settings || {},
+    createdAt: user.createdAt,
+  });
+});
+
+/* ---------------- Username availability + people search (v2.4) ---------------- */
+
+// Public: the signup form checks availability before an account exists.
+app.get('/api/users/check', withDb, async (req, res) => {
+  const u = cleanUsername(req.query.u);
+  if (!validUsername(u)) return res.json({ available: false, valid: false });
+  const taken = await usernameTaken(req.db, u);
+  res.json({ available: !taken, valid: true });
+});
+
+// Logged-in users can find each other by username. Only @username and a
+// display name are exposed — never email or phone.
+app.get('/api/users/search', requireAuth, withDb, async (req, res) => {
+  const q = cleanUsername(req.query.q);
+  if (q.length < 2) return res.json({ results: [] });
+  const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  const users = await req.db.collection('users')
+    .find({ username: rx, _id: { $ne: new ObjectId(req.user.id) } }, { projection: { username: 1 } })
+    .limit(10)
+    .toArray();
+  const results = [];
+  for (const u of users) {
+    let displayName = u.username;
+    const doc = await req.db.collection('states').findOne({ _id: String(u._id) }, { projection: { 'state.profile': 1 } });
+    const name = doc && doc.state && doc.state.profile && String(doc.state.profile.name || '').trim();
+    if (name) displayName = name;
+    results.push({ username: u.username, displayName });
+  }
+  res.json({ results });
 });
 
 /* ---------------- Whole-state sync ----------------
@@ -316,24 +412,85 @@ app.post('/api/auth/google', googleConfigured, withDb, async (req, res) => {
     const claims = await verifyGoogleIdToken(credential);
     const email = String(claims.email).trim().toLowerCase();
     let user = await req.db.collection('users').findOne({ email });
+    if (user && !user.googleSub) {
+      await req.db.collection('users').updateOne({ _id: user._id }, { $set: { googleSub: claims.sub } });
+      user.googleSub = claims.sub;
+    }
+    if (!user || !user.username) {
+      // v2.4: a Google account is only complete once it has a username.
+      // Hand back a short-lived setup token; /api/auth/claim-username
+      // finishes the job. No account document is created before that.
+      const setupToken = jwt.sign(
+        { purpose: 'claim-username', email, googleSub: claims.sub },
+        JWT_SECRET,
+        { expiresIn: '15m' }
+      );
+      return res.json({ needsUsername: true, setupToken, email });
+    }
+    res.json({ token: signToken(user), email: user.email, username: user.username, phone: user.phone || null, plan: user.plan || 'free' });
+  } catch (err) {
+    console.error('[betterme] google auth failed:', err.message);
+    res.status(401).json({ error: 'Google sign-in failed. Please try again.' });
+  }
+});
+
+/* Completes a first Google sign-in: binds an immutable username + phone to
+ * the Google identity proven by the setup token. Creates the account if it
+ * doesn't exist yet, or claims the username for a legacy Google account. */
+app.post('/api/auth/claim-username', withDb, async (req, res) => {
+  const setupToken = String((req.body && req.body.setupToken) || '');
+  const username = cleanUsername(req.body && req.body.username);
+  const phone = cleanPhone(req.body && req.body.phone);
+  let claims;
+  try {
+    claims = jwt.verify(setupToken, JWT_SECRET);
+    if (claims.purpose !== 'claim-username' || !claims.email || !claims.googleSub) throw new Error('bad setup token');
+  } catch (err) {
+    return res.status(401).json({ error: 'setup_expired', message: 'That setup link expired. Sign in with Google again.' });
+  }
+  if (!validUsername(username)) {
+    return res.status(400).json({ error: 'invalid_username', message: 'Username must be 3–20 characters: lowercase letters, digits, underscore or dot, starting with a letter.' });
+  }
+  if (!validPhone(phone)) {
+    return res.status(400).json({ error: 'invalid_phone', message: 'Enter a valid phone number (10–15 digits).' });
+  }
+  try {
+    const email = String(claims.email).trim().toLowerCase();
+    let user = await req.db.collection('users').findOne({ email });
+    if (user && user.username) {
+      // Already claimed (double-submit, or claimed earlier): just log in.
+      return res.json({ token: signToken(user), email: user.email, username: user.username, phone: user.phone || null, plan: user.plan || 'free' });
+    }
+    if (await usernameTaken(req.db, username)) {
+      return res.status(409).json({ error: 'username_taken', message: 'That username is taken. Try another.' });
+    }
     if (!user) {
       user = {
         email,
+        username,
+        phone,
         passHash: null,               // Google-only account; password login stays disabled until a password exists
-        googleSub: claims.sub,
+        googleSub: claims.googleSub,
         plan: 'free',
         settings: {},
         createdAt: new Date(),
       };
       const result = await req.db.collection('users').insertOne(user);
       user._id = result.insertedId;
-    } else if (!user.googleSub) {
-      await req.db.collection('users').updateOne({ _id: user._id }, { $set: { googleSub: claims.sub } });
+    } else {
+      // Legacy Google account without a username: set it exactly once.
+      await req.db.collection('users').updateOne(
+        { _id: user._id },
+        { $set: { username, phone, googleSub: claims.googleSub } }
+      );
+      user.username = username; user.phone = phone;
     }
-    res.json({ token: signToken(user), email: user.email, plan: user.plan || 'free' });
+    res.status(201).json({ token: signToken(user), email: user.email, username: user.username, phone: user.phone, plan: user.plan || 'free' });
   } catch (err) {
-    console.error('[betterme] google auth failed:', err.message);
-    res.status(401).json({ error: 'Google sign-in failed. Please try again.' });
+    const dup = dupKeyField(err);
+    if (dup === 'username') return res.status(409).json({ error: 'username_taken', message: 'That username is taken. Try another.' });
+    console.error('[betterme] claim-username failed:', err.message);
+    res.status(500).json({ error: 'Could not finish sign-up. Try again.' });
   }
 });
 
@@ -412,7 +569,7 @@ function summarizeState(state) {
   const tk = latestDayKey(state);
   const day = tk ? state.days[tk] : null;
   const byChannel = {};
-  (state.money || []).forEach((m) => {
+  (Array.isArray(state.money) ? state.money : []).forEach((m) => {
     const ch = byChannel[m.account] || (byChannel[m.account] = { credit: 0, debit: 0, net: 0 });
     if (m.type === 'credit') ch.credit += m.amount || 0; else ch.debit += m.amount || 0;
     ch.net = ch.credit - ch.debit;
@@ -424,7 +581,7 @@ function summarizeState(state) {
     habits: (state.habits || []).map((h) => ({
       name: h.name,
       streak: h.streak || 0,
-      doneOnLatestDay: day ? day.habitsDone.includes(h.id) : false,
+      doneOnLatestDay: day ? (day.habitsDone || []).includes(h.id) : false,
     })),
     moneyByChannel: byChannel,
   };
@@ -525,7 +682,7 @@ async function handleMcpMessage(msg, req) {
         return reply({
           protocolVersion: params.protocolVersion || '2024-11-05',
           capabilities: { tools: {} },
-          serverInfo: { name: 'betterme', version: '2.1.0' },
+          serverInfo: { name: 'betterme', version: '2.4.0' },
         });
       case 'ping':
         return reply({});
@@ -574,6 +731,115 @@ app.post('/mcp', requireAgent, async (req, res) => {
   }
   if (!out.length) return res.status(202).end(); // notifications only
   res.json(batch ? out : out[0]);
+});
+
+/* ---------------- Muse-tab chat (v2.4) ----------------
+ * POST /api/chat lets a logged-in user talk to an AI assistant that can see
+ * a compact summary of their own BetterMe data. The AI key belongs to the
+ * app OWNER (server env), never to end users. Without ANTHROPIC_API_KEY
+ * the route answers 501 and the app keeps its offline computed answers. */
+
+const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || '';
+const AI_MODEL = process.env.AI_MODEL || 'claude-haiku-4-5-20251001';
+
+function habitStreakEndingAt(log, endKey) {
+  let streak = 0;
+  let k = endKey;
+  if (!log[k]) k = addDaysKey(k, -1);
+  while (log[k]) { streak++; k = addDaysKey(k, -1); }
+  return streak;
+}
+function addDaysKey(key, n) {
+  const p = String(key).split('-');
+  const d = new Date(+p[0], +p[1] - 1, +p[2]);
+  d.setDate(d.getDate() + n);
+  const pad2 = (x) => String(x).padStart(2, '0');
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
+function buildChatContext(state) {
+  if (!state) return { note: 'The user has no synced BetterMe data yet.' };
+  const tk = latestDayKey(state);
+  const day = tk ? state.days[tk] : null;
+  const entries = state.money && Array.isArray(state.money.entries) ? state.money.entries
+    : (Array.isArray(state.money) ? state.money : []);
+  const weekStart = tk ? addDaysKey(tk, -6) : null;
+  let weekIn = 0, weekOut = 0, allIn = 0, allOut = 0;
+  entries.forEach((e) => {
+    const amt = +e.amount || 0;
+    if (e.type === 'credit') allIn += amt; else allOut += amt;
+    if (weekStart && e.date >= weekStart && e.date <= tk) {
+      if (e.type === 'credit') weekIn += amt; else weekOut += amt;
+    }
+  });
+  return {
+    goal: (state.settings && state.settings.goal) || '',
+    today: tk,
+    todaysBlocks: day ? (day.tasks || []).map((t) => ({
+      title: t.title, mins: t.mins, status: t.status,
+    })) : [],
+    habits: (state.habits || []).map((h) => ({
+      name: h.name,
+      streakDays: tk ? habitStreakEndingAt(h.log || {}, tk) : 0,
+      totalLoggedDays: Object.keys(h.log || {}).length,
+    })),
+    moneyThisWeek: { in: weekIn, out: weekOut },
+    moneyAllTime: { in: allIn, out: allOut, balance: allIn - allOut },
+    roadmap: (state.roadmap || []).map((p) => ({
+      phase: p.name,
+      done: (p.milestones || []).filter((m) => m.done).length,
+      total: (p.milestones || []).length,
+    })),
+  };
+}
+
+app.post('/api/chat', requireAuth, async (req, res) => {
+  if (!ANTHROPIC_API_KEY) return res.status(501).json({ error: 'chat_not_configured' });
+  const raw = req.body && Array.isArray(req.body.messages) ? req.body.messages : [];
+  const messages = raw
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+    .slice(-20)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
+  if (!messages.length || messages[messages.length - 1].role !== 'user') {
+    return res.status(400).json({ error: 'Send at least one user message.' });
+  }
+  let state = null;
+  try {
+    const database = await getDb();
+    state = await loadUserState(database, req.user.id);
+  } catch (err) { /* chat still works without the data summary */ }
+  let system;
+  try {
+    system =
+      'You are Muse, the assistant inside BetterMe, the user\'s personal Life OS app. ' +
+      'Answer briefly and practically, grounded in the user\'s own data below. If the data does not cover something, say so plainly instead of guessing. ' +
+      'All money amounts are in Indian rupees (₹). Here is the user\'s current BetterMe summary as JSON:\n' +
+      JSON.stringify(buildChatContext(state));
+  } catch (err) {
+    system = 'You are Muse, the assistant inside BetterMe, the user\'s personal Life OS app. Answer briefly and practically. The user\'s data summary is unavailable right now.';
+  }
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': ANTHROPIC_API_KEY,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({ model: AI_MODEL, max_tokens: 600, system, messages }),
+    });
+    if (!r.ok) {
+      console.error('[betterme] chat upstream status:', r.status);
+      return res.status(502).json({ error: 'chat_unavailable', message: 'The assistant is unavailable right now. Try again in a bit.' });
+    }
+    const j = await r.json();
+    const reply = (j.content || []).filter((b) => b && b.type === 'text').map((b) => b.text).join('\n').trim();
+    if (!reply) return res.status(502).json({ error: 'chat_unavailable', message: 'The assistant sent an empty reply. Try again.' });
+    res.json({ reply });
+  } catch (err) {
+    console.error('[betterme] chat failed:', err.message);
+    res.status(502).json({ error: 'chat_unavailable', message: 'The assistant is unavailable right now. Try again in a bit.' });
+  }
 });
 
 app.get('/api/health', async (req, res) => {
