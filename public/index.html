@@ -262,9 +262,11 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
 .chatmsg{max-width:86%; padding:9px 12px; border-radius:15px; font-size:14.5px; line-height:1.5; white-space:pre-wrap; word-break:break-word}
 .chatmsg.me{align-self:flex-end; background:var(--accent); color:var(--accent-text); border-bottom-right-radius:5px}
 .chatmsg.ai{align-self:flex-start; background:var(--card-solid); border:1px solid var(--line); border-bottom-left-radius:5px}
-.bankgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); gap:8px; margin-top:8px}
-.bankopt{display:flex; align-items:center; gap:9px; border:1px solid var(--line); background:var(--card-solid); border-radius:13px; padding:8px 10px; cursor:pointer; font-size:13.5px; font-weight:600; text-align:left; width:100%}
-.bankopt:active{transform:scale(.98)}
+.bankresults{margin-top:8px; max-height:302px; overflow-y:auto; -webkit-overflow-scrolling:touch}
+.bankrow{display:flex; align-items:center; gap:9px; border:1px solid var(--line); background:var(--card-solid); border-radius:13px; padding:8px 10px; cursor:pointer; font-size:14px; font-weight:600; text-align:left; width:100%; margin-bottom:8px}
+.bankrow:active{transform:scale(.98)}
+.bankhint{font-size:13px; color:var(--muted); padding:2px 2px 10px}
+.bankmarkbtn{appearance:none; border:0; background:transparent; padding:0; cursor:pointer; display:flex; border-radius:8px; flex:none}
 .banklogo{width:30px; height:30px; border-radius:8px; object-fit:contain; background:#fff; flex:none}
 .monogram{width:30px; height:30px; border-radius:8px; flex:none; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:12.5px; letter-spacing:.02em}
 .monogram.sm{width:24px; height:24px; font-size:10.5px; border-radius:7px}
@@ -289,15 +291,41 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
 .heatcols{flex:1; min-width:0}
 .heatmonths{display:grid; grid-template-columns:repeat(26,10px); gap:2.5px; font-size:9px; color:var(--muted); height:13px; margin-bottom:2.5px}
 .heatmonths span{width:10px; overflow:visible; white-space:nowrap}
-.gsstep{display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); font-size:15px}
-.gsstep:last-of-type{border-bottom:0}
-.gsstep .tick{width:24px; height:24px; border-radius:50%; border:2px solid var(--line); flex:none; display:flex; align-items:center; justify-content:center; font-size:13px; color:#fff}
-.gsstep.done .tick{background:var(--green); border-color:var(--green)}
-.gsstep.done .gt{color:var(--muted); text-decoration:line-through}
+.gsbar{height:8px; border-radius:99px; background:var(--heat0); overflow:hidden; margin-top:12px}
+.gsfill{height:100%; background:var(--green); border-radius:99px; transition:width .3s ease}
+.gsrow{display:flex; gap:11px; align-items:center; width:100%; padding:11px 2px; border:0; border-bottom:1px solid var(--line); background:transparent; color:inherit; font:inherit; cursor:pointer; text-align:left}
+.gsrow:last-of-type{border-bottom:0}
+.gsrow:active{background:var(--heat0)}
+.gsrow .tick{width:26px; height:26px; border-radius:50%; border:2px solid var(--line); flex:none; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:var(--muted)}
+.gsrow.done .tick{background:var(--green); border-color:var(--green); color:#fff}
+.gsrow .gt{font-size:15px; font-weight:600}
+.gsrow.done .gt{color:var(--muted)}
+.gshint{font-size:12.5px; color:var(--muted)}
+.gscta{font-size:13px; font-weight:700; color:var(--accent); flex:none}
+.gschev{color:var(--muted); font-size:19px; line-height:1; flex:none}
 .notephoto{width:100%; height:auto; display:block; border-radius:11px; margin:8px 0 2px}
 .mnote{font-size:13px; color:var(--muted); font-style:italic}
 .findrow{display:flex; align-items:center; gap:9px; padding:9px 2px; border-bottom:1px solid var(--line); font-size:14.5px}
 .findrow:last-child{border-bottom:0}
+
+/* ===== v2.4.1: Today columns — no dead space under short cards ===== */
+/* Mobile: one column in reading order (Next up, Check-in, Budget, Tasks, Report).
+   The .tcol wrappers vanish (display:contents) so the cards join the flex order. */
+.todayflow{display:flex; flex-direction:column}
+.todayflow .tcol{display:contents}
+#nextUpCard{order:1}
+#checkinCard{order:2}
+#budgetCard{order:3}
+#tasksCard{order:4}
+#reportCard{order:5}
+@media (min-width:1024px){
+  /* Desktop: two independent stacks — left Next up + Time budget,
+     right Check-in + Tasks + Daily report. Each stack packs from the top,
+     so a short card never leaves a void beside a tall one. */
+  .todayflow{display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; margin-bottom:12px}
+  .todayflow .tcol{display:flex; flex-direction:column; gap:12px}
+  .todayflow .tcol>.card{margin-bottom:0}
+}
 </style>
 </head>
 <body>
@@ -355,13 +383,30 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
 
     <div class="card hidden" id="getStarted"></div>
 
-    <div class="dgrid">
+    <div class="todayflow">
+    <div class="tcol">
     <div class="card" id="nextUpCard">
       <div class="tiny" style="font-weight:700; letter-spacing:.04em">NEXT UP</div>
       <div id="nextUpBody"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="budgetCard">
+      <h3 style="margin-top:0">Time budget &mdash; today</h3>
+      <div id="budgetWarn"></div>
+      <div class="row" style="align-items:flex-start; text-align:left">
+        <div class="grow"><div class="bignum tabnum" id="bAlloc">0m</div><div class="small">allocated to tasks</div></div>
+        <div class="grow"><div class="bignum tabnum" id="bStill">0m</div><div class="small">still to spend to finish</div></div>
+      </div>
+      <div class="row" style="align-items:flex-start; margin-top:10px">
+        <div class="grow"><div class="bignum tabnum" id="bLeft">0m</div><div class="small">left in the day</div></div>
+        <div class="grow"><div class="bignum tabnum" id="bFree">0m</div><div class="small">free after tasks</div></div>
+      </div>
+      <p class="small" style="margin-bottom:0">Completing a task takes its minutes off the &ldquo;still to spend&rdquo; total.</p>
+    </div>
+    </div>
+
+    <div class="tcol">
+    <div class="card" id="checkinCard">
       <h3 style="margin-top:0">What are you doing right now?</h3>
       <div id="nowCurrent"></div>
       <div class="chips" id="actChips"></div>
@@ -375,33 +420,17 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
       <div class="disc hidden" id="rawLog"></div>
     </div>
 
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0">Time budget &mdash; today</h3>
-      <div id="budgetWarn"></div>
-      <div class="row" style="align-items:flex-start; text-align:left">
-        <div class="grow"><div class="bignum tabnum" id="bAlloc">0m</div><div class="small">allocated to tasks</div></div>
-        <div class="grow"><div class="bignum tabnum" id="bStill">0m</div><div class="small">still to spend to finish</div></div>
-      </div>
-      <div class="row" style="align-items:flex-start; margin-top:10px">
-        <div class="grow"><div class="bignum tabnum" id="bLeft">0m</div><div class="small">left in the day</div></div>
-        <div class="grow"><div class="bignum tabnum" id="bFree">0m</div><div class="small">free after tasks</div></div>
-      </div>
-      <p class="small" style="margin-bottom:0">Completing a task takes its minutes off the &ldquo;still to spend&rdquo; total.</p>
-    </div>
-
-    <div class="dgrid">
-    <div class="card">
+    <div class="card" id="tasksCard">
       <div class="row"><h3 style="margin:0">Today&rsquo;s tasks</h3><span class="chip right" id="taskCount"></span></div>
       <p class="small" style="margin-top:6px">Drag a block right to complete it, left to remove it. &ldquo;I&rsquo;m working on it&rdquo; starts the block&rsquo;s clock. Blocks are set for the day &mdash; they can&rsquo;t be deleted, and removed blocks still count as given.</p>
       <div id="taskList" style="margin-top:10px"></div>
       <div id="removedList"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="reportCard">
       <h3 style="margin-top:0">Daily report</h3>
       <div id="dailyReport"></div>
+    </div>
     </div>
     </div>
   </section>
@@ -621,12 +650,16 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
         </div>
         <p class="small" id="mMsg"></p>
       </div>
-      <div class="card">
-        <h3 style="margin-top:0">Add a channel</h3>
-        <p class="small" style="margin-top:0">Pick your bank &mdash; or cash, or a custom name.</p>
-        <div class="bankgrid" id="bankPicker"></div>
-        <label>Custom channel name</label>
-        <div class="row"><input class="grow" id="newChannel" placeholder="e.g. Wallet, Savings jar"><button class="btn small" onclick="addChannel()">Add</button></div>
+      <div class="card" id="bankCard">
+        <div class="row"><h3 style="margin:0" id="bankCardTitle">Add a channel</h3><button class="btn small ghost right hidden" id="bankEditCancel" onclick="cancelBankEdit()">Cancel</button></div>
+        <p class="small" style="margin-top:0">Search for your bank &mdash; or pick cash, or a custom name.</p>
+        <label>Your bank</label>
+        <input id="bankSearch" placeholder="Search your bank&hellip;" autocomplete="off" oninput="renderBankResults()">
+        <div class="bankresults" id="bankResults"></div>
+        <div id="bankCustomWrap" class="hidden">
+          <label>Custom channel name</label>
+          <div class="row"><input class="grow" id="newChannel" placeholder="e.g. Wallet, Savings jar"><button class="btn small" onclick="addChannel()">Add</button></div>
+        </div>
         <p class="small">BetterMe cannot read your bank or your messages &mdash; entries are added by hand, or pasted from a bank message.</p>
       </div>
     </div>
@@ -1128,21 +1161,52 @@ function renameNote(nid){
   startInlineEdit(span, n.title, v=>{ n.title=v; save(); }, ()=>renderNotes());
 }
 
-/* ================= get-started checklist (v2.4, blank start) ================= */
+/* ================= get-started onboarding (v2.4.2, blank start) =================
+ * Every row is a real door: tapping it opens the actual editor for that
+ * step (goal editor, add-block form, add-habit form) — never just a tab
+ * switch. Steps tick themselves off from state; the card hides at 3 of 3. */
+function gsSteps(){
+  return [
+    {n:1, title:'Set your goal', hint:'One line that points your days — add a photo if you like.', done:!!S.settings.goal, act:'gsOpenGoal()'},
+    {n:2, title:'Add your first block', hint:'A block is one chunk of your day — study, gym, work.', done:S.template.length>0, act:'gsOpenBlock()'},
+    {n:3, title:'Add your first habit', hint:'One small thing to repeat daily and watch the streak grow.', done:S.habits.length>0, act:'gsOpenHabit()'}
+  ];
+}
 function renderGetStarted(){
   const el=$('#getStarted'); if(!el) return;
-  const steps=[
-    {label:'Set your goal', done:!!S.settings.goal, act:"toggleGoalDisc()"},
-    {label:'Add your first block', done:S.template.length>0, act:"goSection('settings')"},
-    {label:'Add your first habit', done:S.habits.length>0, act:"showTab('habits')"}
-  ];
-  if(S.settings.hideGetStarted || steps.every(s=>s.done)){ el.classList.add('hidden'); el.innerHTML=''; return; }
-  el.innerHTML='<div class="row"><h3 style="margin:0">Get started</h3><button class="pencil right" onclick="dismissGetStarted()" aria-label="Dismiss">&#10005;</button></div>'+
-    '<p class="small">Welcome to your blank Life OS. Three small steps and it is yours:</p>'+
-    steps.map(s=>'<div class="gsstep'+(s.done?' done':'')+'"><span class="tick">'+(s.done?'&#10003;':'')+'</span><span class="gt grow">'+esc(s.label)+'</span>'+(s.done?'':'<button class="btn small ghost" onclick="'+s.act+'">Do it</button>')+'</div>').join('');
+  const steps=gsSteps();
+  const doneCount=steps.filter(s=>s.done).length;
+  if(S.settings.hideGetStarted || doneCount===steps.length){ el.classList.add('hidden'); el.innerHTML=''; return; }
+  el.innerHTML='<div class="row"><div class="grow"><h3 style="margin:0">Welcome to BetterMe</h3><p class="small" style="margin:3px 0 0">Set up your Life OS in 3 steps</p></div>'+
+    '<button class="pencil" onclick="dismissGetStarted()" aria-label="Dismiss">&#10005;</button></div>'+
+    '<div class="gsbar"><div class="gsfill" style="width:'+Math.round(doneCount/steps.length*100)+'%"></div></div>'+
+    '<p class="small" style="margin:6px 0 2px">'+doneCount+' of '+steps.length+' done</p>'+
+    steps.map(s=>'<button type="button" class="gsrow'+(s.done?' done':'')+'" onclick="'+s.act+'">'+
+      '<span class="tick">'+(s.done?'&#10003;':s.n)+'</span>'+
+      '<span class="grow" style="text-align:left"><span class="gt">'+esc(s.title)+'</span><br><span class="gshint">'+esc(s.hint)+'</span></span>'+
+      '<span class="gscta">'+(s.done?'Edit':'Add')+'</span><span class="gschev">&#8250;</span></button>').join('');
   el.classList.remove('hidden');
 }
 function dismissGetStarted(){ S.settings.hideGetStarted=true; save(); renderGetStarted(); }
+function gsOpenGoal(){
+  showTab('today');
+  const d=$('#goalDisc');
+  if(d && d.classList.contains('hidden')) toggleGoalDisc();
+  const card=document.querySelector('.goalbanner');
+  if(card && card.scrollIntoView) card.scrollIntoView({behavior:'smooth', block:'start'});
+  const inp=$('#goalEdit'); if(inp) inp.focus();
+}
+function gsOpenBlock(){
+  goSection('settings');
+  const t=$('#tplTitle'), s=$('#tplSub'), m=$('#tplMins'), st=$('#tplStart');
+  if(t) t.value=''; if(s) s.value=''; if(m) m.value='30'; if(st) st.value='09:00';
+  if(t){ if(t.scrollIntoView) t.scrollIntoView({behavior:'smooth', block:'center'}); t.focus(); }
+}
+function gsOpenHabit(){
+  showTab('habits');
+  const inp=$('#newHabit');
+  if(inp){ if(inp.scrollIntoView) inp.scrollIntoView({behavior:'smooth', block:'center'}); inp.focus(); }
+}
 
 /* ================= image uploads (goal photo, avatar) ================= */
 function fileToDataURL(file, maxDim, quality, cb){
@@ -1178,6 +1242,7 @@ function renderNextUp(){
   const k=todayKey(); const now=nowMin();
   const ts=activeTasks(k).filter(t=>t.status==='todo'||t.status==='working')
     .sort((a,b)=>startToMin(a.start)-startToMin(b.start));
+  if(!dayTasks(k).length){ box.innerHTML='<div class="midnum">No blocks yet</div><p class="small" style="margin-bottom:0">Create your first block to see it here.</p>'; return; }
   if(!ts.length){ box.innerHTML='<div class="midnum">All blocks done for today</div><p class="small" style="margin-bottom:0">Nothing left on today&rsquo;s list. Check the daily report below.</p>'; return; }
   const working=ts.find(t=>t.status==='working');
   const t=working||ts[0]; const sm=startToMin(t.start);
@@ -1930,13 +1995,13 @@ const BANKS=[
   {name:'Indian Bank', domain:'indianbank.in'},
   {name:'Central Bank of India', domain:'centralbankofindia.co.in'},
   {name:'Bank of Maharashtra', domain:'bankofmaharashtra.in'},
-  {name:'Punjab & Sind Bank', domain:'punjabandsindbank.co.in'},
+  {name:'Punjab & Sind Bank', domain:'psbindia.com'},
   {name:'UCO Bank', domain:'ucobank.com'},
   {name:'Indian Overseas Bank', domain:'iob.in'},
   {name:'J&K Bank', domain:'jkbank.com'},
-  {name:'Paytm Payments Bank', domain:'paytmbank.com'},
+  {name:'Paytm Payments Bank', domain:'paytm.com'},
   {name:'Airtel Payments Bank', domain:'airtel.in'},
-  {name:'Jio Payments Bank', domain:'jiobank.in'}
+  {name:'Jio Payments Bank', domain:'jiopaymentsbank.com'}
 ];
 const MONO_COLORS=['#1a3a5c','#5b2333','#14532d','#4a2c14','#312e81','#134e4a','#581c87','#7f1d1d','#374151','#713f12'];
 function bankInitials(name){
@@ -1945,22 +2010,102 @@ function bankInitials(name){
   return (words[0][0]+words[1][0]).toUpperCase();
 }
 function monoColor(name){ let h=0; const s=String(name||''); for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return MONO_COLORS[h%MONO_COLORS.length]; }
-/* Bank logo from Clearbit; if it fails (offline, unknown domain) the img
- * hides itself and the monogram tile next to it takes over — so the
- * fallback works with no network at all. */
+/* Bank logo fallback chain: Clearbit logo -> Google favicon -> monogram
+ * tile. bankLogoErr walks the chain; the last step hides the img and the
+ * monogram tile next to it takes over — so a mark always renders, even
+ * fully offline. */
+function bankLogoErr(img, domain){
+  if(!img.dataset.fb){ img.dataset.fb='1'; img.src='https://www.google.com/s2/favicons?domain='+domain+'&sz=128'; return; }
+  img.style.display='none';
+  if(img.nextElementSibling) img.nextElementSibling.style.display='flex';
+}
 function bankMarkHTML(name, domain, sm){
   const tile='<span class="monogram'+(sm?' sm':'')+'" style="background:'+monoColor(name)+'" aria-hidden="true">'+esc(bankInitials(name))+'</span>';
   if(!domain) return tile;
-  return '<img class="banklogo'+(sm?' sm':'')+'" src="https://logo.clearbit.com/'+domain+'?size=64" alt="" loading="lazy" '+
-    'onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\'">'+
+  return '<img class="banklogo'+(sm?' sm':'')+'" src="https://logo.clearbit.com/'+domain+'?size=128" alt="" loading="lazy" '+
+    'onerror="bankLogoErr(this,\''+domain+'\')">'+
     '<span class="monogram'+(sm?' sm':'')+'" style="background:'+monoColor(name)+'; display:none" aria-hidden="true">'+esc(bankInitials(name))+'</span>';
 }
-function renderBankPicker(){
-  const el=$('#bankPicker'); if(!el) return;
+/* Bank search (v2.4.2): nothing is listed until the user types. Matching
+ * covers the bank name, its initials (SBI, PNB…) and its domain, ranked so
+ * the obvious hit comes first. bankEditId is set while an existing channel
+ * is being re-banked — picking a result then updates that channel instead
+ * of adding a new one. */
+let bankEditId=null;
+function bankShortCode(name){
+  return String(name||'').replace(/&/g,' ').split(/\s+/).filter(Boolean).map(w=>w[0]).join('').toLowerCase();
+}
+function bankSearchFilter(q){
+  q=String(q||'').trim().toLowerCase(); if(!q) return [];
+  const scored=[];
+  BANKS.forEach((b,i)=>{
+    const name=b.name.toLowerCase(), ini=bankShortCode(b.name), dom=b.domain.split('.')[0];
+    let s=-1;
+    if(ini===q || dom===q) s=0;
+    else if(name.indexOf(q)===0) s=1;
+    else if(ini.indexOf(q)===0 || dom.indexOf(q)===0) s=2;
+    else if(name.indexOf(q)>-1) s=3;
+    else if(ini.indexOf(q)>-1) s=4;
+    if(s>-1) scored.push({b:b, s:s, i:i});
+  });
+  scored.sort((a,b)=>(a.s-b.s)||(a.i-b.i));
+  return scored.map(x=>x.b);
+}
+function renderBankResults(){
+  const el=$('#bankResults'); if(!el) return;
+  if(bankEditId && !S.money.channels.some(c=>c.id===bankEditId)) cancelBankEdit();
+  const inp=$('#bankSearch');
+  const q=inp? inp.value : '';
   const have=new Set(S.money.channels.map(c=>c.name.toLowerCase()));
-  let html='<button class="bankopt" onclick="addBankChannel(\'Cash\',null)">'+bankMarkHTML('Cash',null)+'<span>Cash'+(have.has('cash')?' <span class="tiny">· added</span>':'')+'</span></button>';
-  html+=BANKS.map(b=>'<button class="bankopt" onclick="addBankChannel(\''+esc(b.name).replace(/'/g,"\\'")+'\',\''+b.domain+'\')">'+bankMarkHTML(b.name,b.domain)+'<span>'+esc(b.name)+(have.has(b.name.toLowerCase())?' <span class="tiny">· added</span>':'')+'</span></button>').join('');
-  el.innerHTML=html;
+  const addedTag=n=> (!bankEditId && have.has(n.toLowerCase()))? ' <span class="tiny">· added</span>' : '';
+  if(!String(q||'').trim()){
+    el.innerHTML='<div class="bankhint">Start typing — e.g. SBI, HDFC, ICICI</div>'+
+      '<button class="bankrow" onclick="pickCash()">'+bankMarkHTML('Cash',null)+'<span>Cash'+addedTag('Cash')+'</span></button>'+
+      '<button class="bankrow" onclick="pickCustomBank()"><span class="monogram" style="background:#374151" aria-hidden="true">+</span><span>Custom name&hellip;</span></button>';
+    return;
+  }
+  const hits=bankSearchFilter(q);
+  el.innerHTML= hits.length
+    ? hits.map(b=>'<button class="bankrow" onclick="pickBank(\''+esc(b.name).replace(/'/g,"\\'")+'\',\''+b.domain+'\')">'+bankMarkHTML(b.name,b.domain)+'<span>'+esc(b.name)+addedTag(b.name)+'</span></button>').join('')
+    : '<p class="small" style="padding:2px">No bank matches &ldquo;'+esc(q.trim())+'&rdquo; — clear the search to use a custom name instead.</p>';
+}
+function pickBank(name, domain){
+  if(bankEditId){ applyBankEdit(name, domain); return; }
+  const inp=$('#bankSearch'); if(inp) inp.value='';
+  addBankChannel(name, domain);
+}
+function pickCash(){
+  if(bankEditId){ applyBankEdit('Cash', null); return; }
+  const inp=$('#bankSearch'); if(inp) inp.value='';
+  addBankChannel('Cash', null);
+}
+function pickCustomBank(){
+  if(bankEditId){ const id=bankEditId; cancelBankEdit(); renderMoney(); renameChannel(id); return; }
+  const w=$('#bankCustomWrap'); if(w) w.classList.remove('hidden');
+  const inp=$('#newChannel'); if(inp) inp.focus();
+}
+function editChannelBank(cid){
+  const ch=S.money.channels.find(c=>c.id===cid); if(!ch) return;
+  bankEditId=cid;
+  const t=$('#bankCardTitle'); if(t) t.textContent='Change bank';
+  const cb=$('#bankEditCancel'); if(cb) cb.classList.remove('hidden');
+  const inp=$('#bankSearch'); if(inp) inp.value=ch.name;
+  renderBankResults();
+  const card=$('#bankCard'); if(card && card.scrollIntoView) card.scrollIntoView({behavior:'smooth', block:'center'});
+  if(inp){ inp.focus(); try{ inp.select(); }catch(e){} }
+}
+function cancelBankEdit(){
+  bankEditId=null;
+  const t=$('#bankCardTitle'); if(t) t.textContent='Add a channel';
+  const cb=$('#bankEditCancel'); if(cb) cb.classList.add('hidden');
+  const inp=$('#bankSearch'); if(inp) inp.value='';
+  renderBankResults();
+}
+function applyBankEdit(name, domain){
+  const ch=S.money.channels.find(c=>c.id===bankEditId); if(!ch){ cancelBankEdit(); return; }
+  if(S.money.channels.some(c=>c.id!==ch.id && c.name.toLowerCase()===String(name).toLowerCase())){ toast(name+' is already a channel'); return; }
+  ch.name=name; ch.bankDomain=domain||null;
+  save(); cancelBankEdit(); renderMoney(); toast('Channel updated: '+name);
 }
 function addBankChannel(name, domain){
   if(S.money.channels.some(c=>c.name.toLowerCase()===String(name).toLowerCase())){ toast(name+' is already a channel'); return; }
@@ -2013,7 +2158,7 @@ function renderMoney(){
         const ch=S.money.channels.find(c=>c.id===cid); if(!ch) return '';
         const es=S.money.entries.filter(e=>e.channelId===cid).slice().reverse();
         const cr=es.filter(e=>e.type==='credit'), db=es.filter(e=>e.type==='debit');
-        return '<div class="row" style="margin-top:14px"><span style="display:flex">'+bankMarkHTML(ch.name, ch.bankDomain, true)+'</span>'+
+        return '<div class="row" style="margin-top:14px"><button class="bankmarkbtn" onclick="editChannelBank(\''+cid+'\')" title="Change bank" aria-label="Change bank"><span style="display:flex">'+bankMarkHTML(ch.name, ch.bankDomain, true)+'</span></button>'+
           '<h3 style="margin:0"><span data-channel-name="'+cid+'">'+esc(ch.name)+'</span></h3>'+pencilHTML("renameChannel('"+cid+"')")+
           '<span class="chip right">'+esc(moneyFmt(channelBalance(cid)))+'</span>'+
           '<button class="logbtn" onclick="deleteChannel(\''+cid+'\')" aria-label="Delete channel">&#10005;</button></div>'+
@@ -2026,7 +2171,7 @@ function renderMoney(){
   if(sel){ const cur=sel.value; sel.innerHTML=S.money.channels.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join(''); if(cur && S.money.channels.some(c=>c.id===cur)) sel.value=cur; }
   const tag=$('#mTag');
   if(tag && !tag.options.length) tag.innerHTML='<option value="">Choose a category…</option>'+TAGS.map(t=>'<option value="'+t+'">'+t+'</option>').join('');
-  renderBankPicker();
+  renderBankResults();
   setMoneyType(moneyType);
 }
 function toggleMoneyNote(){

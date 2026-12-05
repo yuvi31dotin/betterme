@@ -1,7 +1,7 @@
 /* BetterMe v2 service worker — cache-first for the app shell so it works
  * offline. API calls (/api/...) are NEVER intercepted or cached: sync data
  * must always go to the network (the app falls back to localStorage itself). */
-const CACHE = 'betterme-v2.4';
+const CACHE = 'betterme-v2.4.2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './assets/logo.png', './assets/about-photo.jpg', './assets/support-qr.png'];
 
 self.addEventListener('install', (e) => {
