@@ -326,6 +326,26 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
   .todayflow .tcol{display:flex; flex-direction:column; gap:12px}
   .todayflow .tcol>.card{margin-bottom:0}
 }
+
+/* ===== v2.4.3: bottom-sheet editors (open in place — no tab jumps) ===== */
+.sheetwrap{position:fixed; inset:0; z-index:70; display:flex; align-items:flex-end; justify-content:center}
+.sheetbackdrop{position:absolute; inset:0; background:rgba(8,8,8,.46)}
+.sheet{position:relative; background:var(--card-solid); width:100%; max-width:560px; max-height:88vh; overflow-y:auto; border-radius:22px 22px 0 0; padding:16px 18px 26px; box-shadow:var(--shadow); animation:sheetup .22s cubic-bezier(.22,.9,.3,1)}
+@keyframes sheetup{from{transform:translateY(28px); opacity:.4} to{transform:translateY(0); opacity:1}}
+@media (min-width:700px){
+  .sheetwrap{align-items:center; padding:18px}
+  .sheet{border-radius:22px}
+}
+.sheethead{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px}
+.daypick{display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line); border-radius:999px; padding:5px 10px; font-size:13px; font-weight:600; cursor:pointer}
+.daypick input{margin:0}
+
+/* ===== v2.4.3: swipe underlays — only the active side shows ===== */
+.taskunder{transition:background .15s}
+.taskwrap.sw-r .taskunder{background:var(--green)}
+.taskwrap.sw-l .taskunder{background:var(--red)}
+.taskwrap.sw-r .taskunder .u-rem{opacity:0}
+.taskwrap.sw-l .taskunder .u-done{opacity:0}
 </style>
 </head>
 <body>
@@ -359,6 +379,7 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
       </div>
       <div class="small" id="goalDaysLeft" style="margin-top:5px"></div>
       <button class="discbtn" id="goalDiscBtn" onclick="toggleGoalDisc()">&#9656; How you&rsquo;ll get there</button>
+      <button class="discbtn" onclick="openGoalSheet()">&#9998; Edit goal</button>
       <div class="disc hidden" id="goalDisc">
         <p class="small" id="goalDetailText" style="margin-top:0"></p>
         <label>Goal</label>
@@ -421,8 +442,8 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
     </div>
 
     <div class="card" id="tasksCard">
-      <div class="row"><h3 style="margin:0">Today&rsquo;s tasks</h3><span class="chip right" id="taskCount"></span></div>
-      <p class="small" style="margin-top:6px">Drag a block right to complete it, left to remove it. &ldquo;I&rsquo;m working on it&rdquo; starts the block&rsquo;s clock. Blocks are set for the day &mdash; they can&rsquo;t be deleted, and removed blocks still count as given.</p>
+      <div class="row"><h3 style="margin:0">Today&rsquo;s tasks</h3><span class="chip right" id="taskCount"></span><button class="btn small" onclick="openTaskSheet()">+ Add task</button></div>
+      <p class="small" style="margin-top:6px">Swipe a block right to complete it, left to remove it &mdash; or use its buttons. &ldquo;I&rsquo;m working on it&rdquo; starts the block&rsquo;s clock. &ldquo;+ Add task&rdquo; adds a one-off task for today only; daily blocks come from your template. Blocks can&rsquo;t be deleted, and removed blocks still count as given.</p>
       <div id="taskList" style="margin-top:10px"></div>
       <div id="removedList"></div>
     </div>
@@ -887,6 +908,13 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
 
 <nav class="pill"><div class="bar" id="nav"></div></nav>
 <div class="toast" id="toast"></div>
+<div class="sheetwrap hidden" id="sheetWrap">
+  <div class="sheetbackdrop" onclick="closeSheet()"></div>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheethead"><h3 id="sheetTitle" style="margin:0"></h3><button class="hambtn x" onclick="closeSheet()" aria-label="Close editor">&#10005;</button></div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
 <div class="modalwrap hidden" id="focusModal">
   <div class="modal">
     <h3 style="margin-top:0">Focus complete</h3>
@@ -938,6 +966,7 @@ function defaultState(){
     profile:{ name:'', avatar:null },
     template:[],   // {id,title,sub,mins,start} — the user's daily block template
     days:{},   // key -> { tasks:[{id,tplId,title,sub,mins,start,status,startedMin,finishedMin,actualMin}] }
+    adhoc:{},   // v2.4.3: key -> [task,...] one-off tasks added for that day only (same task shape, adhoc:true)
     habits:[],   // {id,name,log:{dateKey:true},view:'heat'|'bars'}
     checkins:[],  // {id, date, activity, startMin, endMin|null}
     money:{ channels:[],   // {id,name,bankDomain|null}
@@ -968,6 +997,8 @@ function migrateState(){
   if(!S.money || typeof S.money!=='object') S.money={channels:[], entries:[]};
   if(!Array.isArray(S.money.channels)) S.money.channels=[];
   if(!Array.isArray(S.money.entries)) S.money.entries=[];
+  // v2.4.3 addition — one-off tasks per day; filled in, never wiping data
+  if(!S.adhoc || typeof S.adhoc!=='object' || Array.isArray(S.adhoc)) S.adhoc={};
 }
 migrateState();
 function save(){ localStorage.setItem(STATE_KEY, JSON.stringify(S)); }
@@ -992,14 +1023,27 @@ function setTextSize(v){ S.settings.textSize=(v==='large'?'large':'comfortable')
 function ensureToday(){
   const k=todayKey();
   if(!S.days[k]){
-    S.days[k]={ tasks:S.template.map(t=>({ id:uid('t'), tplId:t.id, title:t.title, sub:t.sub, mins:t.mins, start:t.start,
+    const dow=parseKey(k).getDay();
+    S.days[k]={ tasks:S.template
+      .filter(t=>!Array.isArray(t.days) || t.days.indexOf(dow)>-1)
+      .map(t=>({ id:uid('t'), tplId:t.id, title:t.title, sub:t.sub, mins:t.mins, start:t.start,
       status:'todo', startedMin:null, finishedMin:null, actualMin:null })) };
     save();
   }
   return S.days[k];
 }
 function dayRecord(k){ if(k===todayKey()) return ensureToday(); return S.days[k]||null; }
-function dayTasks(k){ const d=dayRecord(k); return d? d.tasks : []; }
+/* A day's full task list = its template blocks + any one-off (adhoc) tasks
+ * added for that day. Every consumer (Today panel, budget, report, calendar,
+ * profile, heat map, stats) reads through here, so adhoc tasks count
+ * everywhere automatically. Objects are shared references — start/complete/
+ * remove mutate the stored task in place. */
+function dayTasks(k){
+  const d=dayRecord(k);
+  const base=d? d.tasks : [];
+  const extra=(S.adhoc && S.adhoc[k]) || [];
+  return extra.length? base.concat(extra) : base;
+}
 function startToMin(s){ const p=(s||'09:00').split(':'); return (+p[0])*60+(+p[1]); }
 function sortedTasks(k){
   const ts=dayTasks(k).slice();
@@ -1083,6 +1127,106 @@ function saveGoal(){
   if(g) S.settings.goal=g;
   S.settings.goalDetail=d;
   save(); renderHeader(); toggleGoalDisc(); toast('Goal saved');
+}
+
+/* ================= bottom-sheet editors (v2.4.3) =================
+ * Editors open IN PLACE: a sheet slides up over the current tab (bottom
+ * sheet on phones, centered card on desktop). Backdrop tap, the × button
+ * or Esc closes it. Nothing here ever switches tabs or jumps to Settings. */
+function openSheet(title, html, onOpen){
+  const w=$('#sheetWrap'); if(!w) return;
+  $('#sheetTitle').textContent=title;
+  $('#sheetBody').innerHTML=html;
+  w.classList.remove('hidden');
+  document.body.style.overflow='hidden';
+  if(onOpen) onOpen();
+}
+function closeSheet(){
+  const w=$('#sheetWrap'); if(w) w.classList.add('hidden');
+  document.body.style.overflow='';
+}
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
+
+/* ---- goal editor (banner + onboarding open this same sheet) ---- */
+function openGoalSheet(){
+  openSheet('Your goal',
+    '<label>Goal</label><input id="shGoalText" placeholder="Your goal, in one line">'+
+    '<label>How you&rsquo;ll get there</label><textarea id="shGoalDetail" rows="3" placeholder="The steps, in your own words"></textarea>'+
+    '<label>Goal photo</label>'+
+    '<div class="row"><button class="btn small ghost" onclick="document.getElementById(\'goalPhotoFile\').click()">Upload goal photo</button>'+
+    '<button class="btn small ghost" id="shGoalPhotoRemove" onclick="removeGoalPhotoSheet()">Remove photo</button></div>'+
+    '<p class="small">Your photo appears on the goal banner at its natural size &mdash; never cropped or stretched.</p>'+
+    '<div class="row" style="margin-top:12px"><button class="btn small" onclick="saveGoalSheet()">Save goal</button><button class="btn small ghost" onclick="closeSheet()">Cancel</button></div>',
+    ()=>{ $('#shGoalText').value=S.settings.goal||''; $('#shGoalDetail').value=S.settings.goalDetail||'';
+          const r=$('#shGoalPhotoRemove'); if(r) r.style.display=S.settings.goalPhoto?'':'none';
+          const i=$('#shGoalText'); if(i) i.focus(); });
+}
+function saveGoalSheet(){
+  const g=$('#shGoalText').value.trim(), d=$('#shGoalDetail').value.trim();
+  if(g) S.settings.goal=g;
+  S.settings.goalDetail=d;
+  save(); closeSheet(); renderHeader(); renderGetStarted(); toast('Goal saved');
+}
+function removeGoalPhotoSheet(){
+  S.settings.goalPhoto=null; save(); renderHeader();
+  const r=$('#shGoalPhotoRemove'); if(r) r.style.display='none';
+  toast('Goal photo removed');
+}
+
+/* ---- block editor (adds to the daily template — applies from tomorrow) ---- */
+const DAYLBL=['Su','Mo','Tu','We','Th','Fr','Sa'];
+function openBlockSheet(){
+  openSheet('Add a block',
+    '<label>Title</label><input id="shBlkTitle" placeholder="Block title" onkeydown="if(event.key===\'Enter\')saveBlockSheet()">'+
+    '<label>Sub-line</label><input id="shBlkSub" placeholder="One-line description">'+
+    '<div class="row"><div><label>Minutes</label><input type="number" id="shBlkMins" min="1" value="30"></div>'+
+    '<div><label>Start time</label><input type="time" id="shBlkStart" value="09:00"></div></div>'+
+    '<label>Days</label><div class="row tight" id="shBlkDays">'+DAYLBL.map((d,i)=>'<label class="daypick"><input type="checkbox" class="cb shDay" value="'+i+'" checked>'+d+'</label>').join('')+'</div>'+
+    '<p class="small">Blocks join your daily template and appear from tomorrow &mdash; today&rsquo;s list is already set. For a one-off today, use &ldquo;+ Add task&rdquo; on the Today panel instead.</p>'+
+    '<div class="row" style="margin-top:12px"><button class="btn small" onclick="saveBlockSheet()">Add block</button><button class="btn small ghost" onclick="closeSheet()">Cancel</button></div>',
+    ()=>{ const t=$('#shBlkTitle'); if(t) t.focus(); });
+}
+function saveBlockSheet(){
+  const title=$('#shBlkTitle').value.trim(); if(!title){ toast('Give the block a title'); return; }
+  const days=$$('.shDay').filter(c=>c.checked).map(c=>+c.value);
+  S.template.push({ id:uid('tpl'), title:title, sub:$('#shBlkSub').value.trim(),
+    mins:Math.max(1, parseInt($('#shBlkMins').value,10)||30), start:$('#shBlkStart').value||'09:00',
+    days:days.length? days : [0,1,2,3,4,5,6] });
+  save(); closeSheet(); renderSettings(); renderGetStarted(); renderNextUp(); toast('Block added to the template');
+}
+
+/* ---- habit editor ---- */
+function openHabitSheet(){
+  openSheet('Add a habit',
+    '<label>Habit name</label><input id="shHabitName" placeholder="e.g. Read 20 minutes" onkeydown="if(event.key===\'Enter\')saveHabitSheet()">'+
+    '<div class="row" style="margin-top:12px"><button class="btn small" onclick="saveHabitSheet()">Add habit</button><button class="btn small ghost" onclick="closeSheet()">Cancel</button></div>',
+    ()=>{ const i=$('#shHabitName'); if(i) i.focus(); });
+}
+function saveHabitSheet(){
+  const v=$('#shHabitName').value.trim(); if(!v){ toast('Give the habit a name'); return; }
+  S.habits.push({id:uid('h'), name:v, log:{}});
+  save(); closeSheet(); renderHabits(); renderGetStarted(); renderReport(); toast('Habit added');
+}
+
+/* ---- one-off task for TODAY (never touches the template) ---- */
+function openTaskSheet(){
+  openSheet('Add a task for today',
+    '<label>Task</label><input id="shTaskTitle" placeholder="What needs doing today?" onkeydown="if(event.key===\'Enter\')saveTaskSheet()">'+
+    '<label>Minutes</label><input type="number" id="shTaskMins" min="1" value="30">'+
+    '<p class="small">Just for today &mdash; it won&rsquo;t repeat tomorrow. It counts in today&rsquo;s time budget, daily report and heat map like any other block.</p>'+
+    '<div class="row" style="margin-top:12px"><button class="btn small" onclick="saveTaskSheet()">Add task</button><button class="btn small ghost" onclick="closeSheet()">Cancel</button></div>',
+    ()=>{ const i=$('#shTaskTitle'); if(i) i.focus(); });
+}
+function saveTaskSheet(){
+  const title=$('#shTaskTitle').value.trim(); if(!title){ toast('Give the task a title'); return; }
+  const k=todayKey(); ensureToday();
+  if(!S.adhoc[k]) S.adhoc[k]=[];
+  const d=new Date();
+  S.adhoc[k].push({ id:uid('t'), tplId:null, adhoc:true, title:title, sub:'',
+    mins:Math.max(1, parseInt($('#shTaskMins').value,10)||30),
+    start:pad(d.getHours())+':'+pad(d.getMinutes()),
+    status:'todo', startedMin:null, finishedMin:null, actualMin:null });
+  save(); closeSheet(); renderToday(); renderProfile(); toast('Task added for today');
 }
 
 /* ================= inline text editing (v2.4) =================
@@ -1188,25 +1332,11 @@ function renderGetStarted(){
   el.classList.remove('hidden');
 }
 function dismissGetStarted(){ S.settings.hideGetStarted=true; save(); renderGetStarted(); }
-function gsOpenGoal(){
-  showTab('today');
-  const d=$('#goalDisc');
-  if(d && d.classList.contains('hidden')) toggleGoalDisc();
-  const card=document.querySelector('.goalbanner');
-  if(card && card.scrollIntoView) card.scrollIntoView({behavior:'smooth', block:'start'});
-  const inp=$('#goalEdit'); if(inp) inp.focus();
-}
-function gsOpenBlock(){
-  goSection('settings');
-  const t=$('#tplTitle'), s=$('#tplSub'), m=$('#tplMins'), st=$('#tplStart');
-  if(t) t.value=''; if(s) s.value=''; if(m) m.value='30'; if(st) st.value='09:00';
-  if(t){ if(t.scrollIntoView) t.scrollIntoView({behavior:'smooth', block:'center'}); t.focus(); }
-}
-function gsOpenHabit(){
-  showTab('habits');
-  const inp=$('#newHabit');
-  if(inp){ if(inp.scrollIntoView) inp.scrollIntoView({behavior:'smooth', block:'center'}); inp.focus(); }
-}
+/* v2.4.3: onboarding rows open the bottom-sheet editors right here on the
+ * current page — no tab switch, no jump to Settings, ever. */
+function gsOpenGoal(){ openGoalSheet(); }
+function gsOpenBlock(){ openBlockSheet(); }
+function gsOpenHabit(){ openHabitSheet(); }
 
 /* ================= image uploads (goal photo, avatar) ================= */
 function fileToDataURL(file, maxDim, quality, cb){
@@ -1226,7 +1356,7 @@ function fileToDataURL(file, maxDim, quality, cb){
 }
 function onGoalPhoto(ev){
   const f=ev.target.files&&ev.target.files[0]; ev.target.value=''; if(!f) return;
-  fileToDataURL(f, 1600, 0.85, function(d){ S.settings.goalPhoto=d; save(); renderHeader(); toast('Goal photo added'); });
+  fileToDataURL(f, 1600, 0.85, function(d){ S.settings.goalPhoto=d; save(); renderHeader(); const sr=$('#shGoalPhotoRemove'); if(sr) sr.style.display=''; toast('Goal photo added'); });
 }
 function removeGoalPhoto(){ S.settings.goalPhoto=null; save(); renderHeader(); }
 function onAvatarFile(ev){
@@ -1312,7 +1442,7 @@ function taskRowHTML(t, frozen){
     else if(st==='done') controls='<div class="row tight" style="margin-top:8px"><button class="btn small ghost" onclick="undoTask(\''+t.id+'\')">Undo</button></div>';
   }
   const canEdit=!frozen && st!=='done';
-  const titleHTML='<div class="t">'+esc(t.title)+(canEdit?' '+pencilHTML("editTaskField('"+t.id+"','title')"):'')+'</div>';
+  const titleHTML='<div class="t">'+esc(t.title)+(t.adhoc?' <span class="tiny" style="color:var(--muted); font-weight:600">· today only</span>':'')+(canEdit?' '+pencilHTML("editTaskField('"+t.id+"','title')"):'')+'</div>';
   const subHTML=t.sub? '<div class="s">'+esc(t.sub)+(canEdit?' '+pencilHTML("editTaskField('"+t.id+"','sub')"):'')+'</div>'
     : (canEdit? '<div class="s"><button class="pencil" onclick="editTaskField(\''+t.id+'\',\'sub\')">+ sub-line</button></div>' : '');
   return '<div class="taskwrap" data-wrap="'+t.id+'">'+
@@ -1330,7 +1460,7 @@ function renderTasks(){
   const act=ts.filter(t=>t.status!=='removed');
   const rem=ts.filter(t=>t.status==='removed');
   if(!ts.length){
-    list.innerHTML='<p class="small">No blocks yet — your day is a blank page.</p><button class="btn small" onclick="goSection(\'settings\')">Create your first block</button>';
+    list.innerHTML='<p class="small">No blocks yet — your day is a blank page.</p><div class="row tight"><button class="btn small" onclick="openTaskSheet()">+ Add a task for today</button><button class="btn small ghost" onclick="openBlockSheet()">Add a daily block</button></div>';
   }else{
     list.innerHTML=act.length? act.map(t=>taskRowHTML(t,false)).join('') : '<p class="small">No active blocks left today.</p>';
   }
@@ -1338,35 +1468,53 @@ function renderTasks(){
   if(rl) rl.innerHTML=rem.length? '<div class="tag-removed">Removed (still counted as given): '+rem.map(t=>esc(t.title)).join(' · ')+'</div>' : '';
   attachSwipe();
 }
+/* Swipe decision, kept pure so it can be unit-tested: past +70px completes,
+ * past -70px removes, anything less snaps back. */
+function swipeDecision(dx){ return dx>70 ? 'done' : (dx<-70 ? 'remove' : null); }
+
 function attachSwipe(){
-  $$('.taskrow').forEach(row=>{
+  $$('#taskList .taskrow').forEach(row=>{
     const id=row.getAttribute('data-id'); if(!id) return;
     const wrap=row.parentElement;
-    let sx=0, dx=0, dragging=false, moved=false;
+    let sx=0, sy=0, dx=0, mode=null, pid=null; // mode: null = undecided, 'h' = horizontal drag, 'v' = page scroll
     row.addEventListener('pointerdown', e=>{
-      if(e.target && (e.target.tagName==='BUTTON'||e.target.tagName==='INPUT')) return;
-      row.style.transition='none';
-      sx=e.clientX; dx=0; dragging=true; moved=false;
-      try{ row.setPointerCapture(e.pointerId); }catch(err){}
+      if(e.target && (e.target.tagName==='BUTTON'||e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA')) return;
+      sx=e.clientX; sy=e.clientY; dx=0; mode=null; pid=e.pointerId;
     });
     row.addEventListener('pointermove', e=>{
-      if(!dragging) return;
-      dx=e.clientX-sx; if(Math.abs(dx)>6) moved=true;
+      if(pid===null || e.pointerId!==pid || mode==='v') return;
+      const mx=e.clientX-sx, my=e.clientY-sy;
+      if(mode===null){
+        if(Math.abs(mx)<10 && Math.abs(my)<10) return;      // no intent yet — don't claim the gesture
+        if(Math.abs(my)>Math.abs(mx)){ mode='v'; return; }  // vertical intent: hand it back to page scroll
+        mode='h';
+        row.style.transition='none';
+        try{ row.setPointerCapture(e.pointerId); }catch(err){}
+      }
+      dx=mx;
       row.style.transform='translateX('+dx+'px)';
-      if(wrap) wrap.style.background = dx>10 ? 'var(--green)' : (dx<-10 ? 'var(--red)' : 'transparent');
+      if(wrap){ wrap.classList.toggle('sw-r', dx>10); wrap.classList.toggle('sw-l', dx<-10); }
     });
-    const end=()=>{
-      if(!dragging) return; dragging=false;
+    const end=e=>{
+      if(pid===null || (e && e.pointerId!==pid)) return;
+      const wasH=(mode==='h'), finalDx=dx;
+      pid=null; mode=null; dx=0;
       row.style.transition='transform .18s cubic-bezier(.22,.9,.3,1)';
       row.style.transform='';
-      if(wrap) wrap.style.background='transparent';
-      if(dx>70){ completeTask(id); }
-      else if(dx<-70){ removeTask(id); }
-      dx=0;
+      if(wrap){ wrap.classList.remove('sw-r'); wrap.classList.remove('sw-l'); }
+      if(wasH){
+        if(Math.abs(finalDx)>10){ // swallow the click a real drag leaves behind
+          const sup=ev=>{ ev.stopPropagation(); ev.preventDefault(); row.removeEventListener('click', sup, true); };
+          row.addEventListener('click', sup, true);
+          setTimeout(()=>row.removeEventListener('click', sup, true), 400);
+        }
+        const act=swipeDecision(finalDx);
+        if(act==='done') completeTask(id);
+        else if(act==='remove') removeTask(id);
+      }
     };
     row.addEventListener('pointerup', end);
     row.addEventListener('pointercancel', end);
-    row.addEventListener('click', e=>{ if(moved){ e.stopPropagation(); e.preventDefault(); moved=false; } }, true);
   });
 }
 
@@ -1671,7 +1819,7 @@ function legendHTML(parts){
   if(total<=0) return '<div class="small">No data yet.</div>';
   return parts.filter(p=>p.value>0).map(p=>'<div><i style="background:'+p.color+'"></i>'+esc(p.label)+' · '+Math.round(p.value/total*100)+'%</div>').join('');
 }
-function allDayKeys(){ return Object.keys(S.days).sort(); }
+function allDayKeys(){ return Array.from(new Set(Object.keys(S.days).concat(Object.keys(S.adhoc||{})))).sort(); }
 function renderStats(){
   // tasks donut (all time)
   let done=0, removed=0, pending=0, given=0;
@@ -1743,7 +1891,7 @@ function cmpRange(which){
 }
 function periodMetrics(r){
   let given=0, done=0;
-  Object.keys(S.days).forEach(k=>{ if(k>=r.from&&k<=r.to){ dayTasks(k).forEach(t=>{ given++; if(t.status==='done') done++; }); } });
+  allDayKeys().forEach(k=>{ if(k>=r.from&&k<=r.to){ dayTasks(k).forEach(t=>{ given++; if(t.status==='done') done++; }); } });
   let habitLogs=0;
   S.habits.forEach(h=>{ Object.keys(h.log||{}).forEach(k=>{ if(k>=r.from&&k<=r.to) habitLogs++; }); });
   let tracked=0;
