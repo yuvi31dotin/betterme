@@ -7,7 +7,7 @@
 <meta name="description" content="BetterMe — a personal Life OS. Habits, daily tasks, time tracking, money and a 2-year roadmap. Free, private, offline-first.">
 <title>BetterMe — Life OS</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="assets/logo.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,7 +46,7 @@ body{
     linear-gradient(168deg, var(--bg) 0%, var(--bg2) 58%, var(--bg) 100%);
   background-attachment:fixed;
   color:var(--text); font-size:var(--base-fs); line-height:1.55; letter-spacing:.01em;
-  max-width:720px; margin:0 auto; min-height:100vh;
+  margin:0; min-height:100vh;
 }
 header.topbar{position:sticky; top:0; z-index:30; padding:13px 16px 9px;
   background:color-mix(in srgb, var(--bg) 78%, transparent);
@@ -54,7 +54,8 @@ header.topbar{position:sticky; top:0; z-index:30; padding:13px 16px 9px;
   border-bottom:1px solid var(--line);}
 header.topbar h1{font-size:20px; margin:0; letter-spacing:-.02em}
 header.topbar .sub{font-size:13px; color:var(--muted); margin-top:1px}
-main{padding:14px 14px 118px}
+main{padding:16px 16px 118px; max-width:1240px; margin:0 auto}
+header.topbar .hrow2{max-width:1240px; margin:0 auto}
 .card{background:var(--card); backdrop-filter:blur(16px) saturate(1.25); -webkit-backdrop-filter:blur(16px) saturate(1.25);
   border:1px solid var(--line); border-radius:var(--radius); padding:15px 16px; margin:0 0 12px; box-shadow:var(--shadow)}
 .card.flat{box-shadow:none}
@@ -239,24 +240,71 @@ input[type="checkbox"].nb{width:20px; height:20px; accent-color:var(--accent); f
 label.navopt .ic{width:22px; text-align:center}
 @media (min-width:560px){ .stattiles{grid-template-columns:repeat(4,1fr)} }
 @media (min-width:1024px){
-  body{max-width:1080px}
-  main{padding:18px 22px 118px}
+  main{padding:20px 24px 118px}
   .dgrid{display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; margin-bottom:12px}
   .dgrid>.card{margin-bottom:0}
   nav.pill{width:min(780px, calc(100% - 32px))}
-  .donuts{flex-wrap:nowrap; justify-content:space-between}
+  .donuts{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; justify-items:center}
   #roadmapList{display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start}
   #roadmapList>*{margin-bottom:0}
   #tripList{display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start}
   #tripList>*{margin-bottom:0}
 }
+
+/* ===== v2.4: inline edit, chat, banks, board, compare, heat labels ===== */
+.pencil{appearance:none; border:0; background:transparent; color:var(--muted); font-size:12.5px; cursor:pointer; padding:2px 5px; border-radius:7px; flex:none}
+.pencil:active{background:var(--heat0)}
+input.inlineed{font:inherit; font-weight:700; padding:4px 8px; border-radius:9px; width:100%}
+textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
+.edwrap{display:flex; align-items:flex-start; gap:2px}
+.edwrap .grow{min-width:0}
+.chatlist{display:flex; flex-direction:column; gap:8px; max-height:46vh; overflow-y:auto; padding:2px}
+.chatmsg{max-width:86%; padding:9px 12px; border-radius:15px; font-size:14.5px; line-height:1.5; white-space:pre-wrap; word-break:break-word}
+.chatmsg.me{align-self:flex-end; background:var(--accent); color:var(--accent-text); border-bottom-right-radius:5px}
+.chatmsg.ai{align-self:flex-start; background:var(--card-solid); border:1px solid var(--line); border-bottom-left-radius:5px}
+.bankgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); gap:8px; margin-top:8px}
+.bankopt{display:flex; align-items:center; gap:9px; border:1px solid var(--line); background:var(--card-solid); border-radius:13px; padding:8px 10px; cursor:pointer; font-size:13.5px; font-weight:600; text-align:left; width:100%}
+.bankopt:active{transform:scale(.98)}
+.banklogo{width:30px; height:30px; border-radius:8px; object-fit:contain; background:#fff; flex:none}
+.monogram{width:30px; height:30px; border-radius:8px; flex:none; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:12.5px; letter-spacing:.02em}
+.monogram.sm{width:24px; height:24px; font-size:10.5px; border-radius:7px}
+.banklogo.sm{width:24px; height:24px; border-radius:7px}
+.boardwrap{overflow:auto; height:68vh; border:1px solid var(--line); border-radius:14px; -webkit-overflow-scrolling:touch}
+.board{position:relative; width:2000px; height:1400px; background-color:#161616;
+  background-image:radial-gradient(rgba(255,255,255,.16) 1.2px, transparent 1.3px); background-size:26px 26px}
+.bblock{position:absolute; width:248px; background:#fdfdfa; color:#1c1c1a; border-radius:13px; box-shadow:0 6px 20px rgba(0,0,0,.4); overflow:hidden}
+.bblock .bhead{display:flex; align-items:center; gap:6px; background:#ecece6; padding:8px 10px; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none}
+.bblock .bhead:active{cursor:grabbing}
+.bblock .bt{font-weight:700; font-size:14px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.bblock .bb{padding:9px 11px; font-size:13.5px; line-height:1.45; white-space:pre-wrap; word-break:break-word}
+.bblock .bx{appearance:none; border:0; background:transparent; color:#8a8a84; cursor:pointer; font-size:13px; padding:2px 4px; flex:none}
+.cmptable{width:100%; border-collapse:collapse; font-size:14px}
+.cmptable th,.cmptable td{padding:8px 6px; border-bottom:1px solid var(--line); text-align:right}
+.cmptable th:first-child,.cmptable td:first-child{text-align:left}
+.delta-up{color:var(--green); font-weight:700}
+.delta-dn{color:var(--red); font-weight:700}
+.heatwrap{display:flex; gap:6px}
+.heatdays{display:grid; grid-template-rows:repeat(7,10px); gap:2.5px; font-size:8.5px; color:var(--muted); padding-top:15.5px}
+.heatdays span{line-height:10px}
+.heatcols{flex:1; min-width:0}
+.heatmonths{display:grid; grid-template-columns:repeat(26,10px); gap:2.5px; font-size:9px; color:var(--muted); height:13px; margin-bottom:2.5px}
+.heatmonths span{width:10px; overflow:visible; white-space:nowrap}
+.gsstep{display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); font-size:15px}
+.gsstep:last-of-type{border-bottom:0}
+.gsstep .tick{width:24px; height:24px; border-radius:50%; border:2px solid var(--line); flex:none; display:flex; align-items:center; justify-content:center; font-size:13px; color:#fff}
+.gsstep.done .tick{background:var(--green); border-color:var(--green)}
+.gsstep.done .gt{color:var(--muted); text-decoration:line-through}
+.notephoto{width:100%; height:auto; display:block; border-radius:11px; margin:8px 0 2px}
+.mnote{font-size:13px; color:var(--muted); font-style:italic}
+.findrow{display:flex; align-items:center; gap:9px; padding:9px 2px; border-bottom:1px solid var(--line); font-size:14.5px}
+.findrow:last-child{border-bottom:0}
 </style>
 </head>
 <body>
 <header class="topbar">
   <div class="hrow2">
     <button class="hambtn" onclick="openDrawer()" aria-label="Open menu">&#9776;</button>
-    <img class="logoimg" src="assets/logo.svg" alt="BetterMe logo">
+    <img class="logoimg" src="assets/logo.png" alt="BetterMe logo">
     <div class="grow">
       <h1>BetterMe</h1>
       <div class="sub" id="headSub">Life OS</div>
@@ -265,7 +313,7 @@ label.navopt .ic{width:22px; text-align:center}
 </header>
 <div class="backdrop hidden" id="drawerBackdrop" onclick="closeDrawer()"></div>
 <aside class="drawer" id="drawer" aria-hidden="true">
-  <div class="drawerhead"><img class="logoimg" src="assets/logo.svg" alt=""><b>BetterMe</b><button class="hambtn x" onclick="closeDrawer()" aria-label="Close menu">&#10005;</button></div>
+  <div class="drawerhead"><img class="logoimg" src="assets/logo.png" alt=""><b>BetterMe</b><button class="hambtn x" onclick="closeDrawer()" aria-label="Close menu">&#10005;</button></div>
   <nav id="drawerList"></nav>
 </aside>
 <main>
@@ -304,6 +352,8 @@ label.navopt .ic{width:22px; text-align:center}
       <div class="stripclock tabnum" id="stripClock">--:--:--</div>
       <div class="grow"><div id="stripDate" style="font-weight:700"></div><div class="small" id="stripLeft"></div></div>
     </div>
+
+    <div class="card hidden" id="getStarted"></div>
 
     <div class="dgrid">
     <div class="card" id="nextUpCard">
@@ -397,16 +447,30 @@ label.navopt .ic{width:22px; text-align:center}
   <!-- ================= NOTES ================= -->
   <section class="view" id="view-notes">
     <h2>Notes</h2>
-    <div class="card">
-      <input id="noteSearch" placeholder="Search notes&hellip;" oninput="renderNotes()">
-      <div id="noteTree" style="margin-top:8px"></div>
+    <div class="row tight" style="margin-bottom:12px">
+      <button class="btn small" id="notesTreeBtn" onclick="setNotesView('tree')">Tree</button>
+      <button class="btn small ghost" id="notesBoardBtn" onclick="setNotesView('board')">Board</button>
     </div>
-    <div class="card">
-      <h3 style="margin-top:0">New note</h3>
-      <input id="newNoteTitle" placeholder="Title">
-      <textarea id="newNoteBody" rows="2" placeholder="Details (optional)" style="margin-top:8px"></textarea>
-      <div class="row" style="margin-top:10px"><button class="btn small" onclick="addNote(null)">Add note</button></div>
+    <div id="notesTreeWrap">
+      <div class="card">
+        <input id="noteSearch" placeholder="Search notes&hellip;" oninput="renderNotes()">
+        <div id="noteTree" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">New note</h3>
+        <input id="newNoteTitle" placeholder="Title">
+        <textarea id="newNoteBody" rows="2" placeholder="Details (optional)" style="margin-top:8px"></textarea>
+        <div class="row" style="margin-top:10px"><button class="btn small" onclick="addNote(null)">Add note</button></div>
+      </div>
     </div>
+    <div id="notesBoardWrap" class="hidden">
+      <div class="card">
+        <div class="row"><h3 style="margin:0">Board</h3><span class="small right">Drag blocks by their header. Click a block to edit it.</span></div>
+        <div class="row" style="margin:10px 0"><button class="btn small" onclick="addBoardBlock()">+ Add block</button></div>
+        <div class="boardwrap" id="boardScroll"><div class="board" id="boardCanvas"></div></div>
+      </div>
+    </div>
+    <input type="file" id="notePhotoFile" accept="image/*" class="hidden" onchange="onNotePhoto(event)">
   </section>
 
   <!-- ================= STATS ================= -->
@@ -420,6 +484,22 @@ label.navopt .ic{width:22px; text-align:center}
       </div>
     </div>
     <div class="card" id="statsNums"></div>
+    <div class="card">
+      <h3 style="margin-top:0">Compare periods</h3>
+      <div class="row" style="align-items:flex-end">
+        <div class="grow"><label>Period A</label><select id="cmpA" onchange="cmpPresetChange('A')"></select></div>
+        <div class="grow"><label>Period B</label><select id="cmpB" onchange="cmpPresetChange('B')"></select></div>
+      </div>
+      <div class="row" id="cmpCustomA" style="margin-top:8px">
+        <div class="grow"><label>A from</label><input type="date" id="cmpAFrom" onchange="renderCompare()"></div>
+        <div class="grow"><label>A to</label><input type="date" id="cmpATo" onchange="renderCompare()"></div>
+      </div>
+      <div class="row" id="cmpCustomB" style="margin-top:8px">
+        <div class="grow"><label>B from</label><input type="date" id="cmpBFrom" onchange="renderCompare()"></div>
+        <div class="grow"><label>B to</label><input type="date" id="cmpBTo" onchange="renderCompare()"></div>
+      </div>
+      <div id="cmpResult" style="margin-top:12px"></div>
+    </div>
   </section>
 
   <!-- ================= CLOCK ================= -->
@@ -474,7 +554,16 @@ label.navopt .ic{width:22px; text-align:center}
   <section class="view" id="view-muse">
     <h2>Muse</h2>
     <div class="card">
-      <p class="small" style="margin-top:0">Answers computed from your own BetterMe data, on this device. No AI service, no keys, nothing leaves the app.</p>
+      <h3 style="margin-top:0">Chat</h3>
+      <div class="chatlist" id="chatList"></div>
+      <p class="small hidden" id="chatOff" style="margin:10px 0 0"></p>
+      <div class="row" style="margin-top:10px">
+        <input class="grow" id="chatInput" placeholder="Ask about your day, habits, money&hellip;" onkeydown="if(event.key==='Enter'){sendChat();}">
+        <button class="btn small" id="chatSendBtn" onclick="sendChat()">Send</button>
+      </div>
+    </div>
+    <div class="card">
+      <p class="small" style="margin-top:0">Quick answers computed from your own BetterMe data, on this device &mdash; these always work, even offline.</p>
       <div class="chips">
         <button class="chipbtn" onclick="askMuse('day')">How is my day going?</button>
         <button class="chipbtn" onclick="askMuse('alloc')">Am I over-allocated?</button>
@@ -514,7 +603,7 @@ label.navopt .ic{width:22px; text-align:center}
         <div id="channelBody" style="margin-top:6px"></div>
       </div>
       <div class="card">
-        <h3 style="margin-top:0">Add an entry</h3>
+        <h3 style="margin-top:0" id="mFormTitle">Add an entry</h3>
         <label>Channel</label><select id="mChannel"></select>
         <div class="row" style="margin-top:10px">
           <button class="btn small" id="mTypeCr" onclick="setMoneyType('credit')">Money in (Credit)</button>
@@ -523,12 +612,20 @@ label.navopt .ic{width:22px; text-align:center}
         <label>Amount</label><input type="number" id="mAmount" min="0" step="any" placeholder="0">
         <label>Paid to / received from</label><input id="mWho" placeholder="Person or place">
         <label>Category (required)</label><select id="mTag"></select>
+        <button class="discbtn" id="mNoteBtn" onclick="toggleMoneyNote()">&#9656; Add a note</button>
+        <div class="hidden" id="mNoteWrap"><label>Note</label><input id="mNote" placeholder="What was this for?"></div>
         <label>Transaction ID (optional)</label><input id="mTxn" placeholder="From the bank message, if any">
-        <div class="row" style="margin-top:12px"><button class="btn small" onclick="addMoney()">Add entry</button></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn small" id="mSubmitBtn" onclick="addMoney()">Add entry</button>
+          <button class="btn small ghost hidden" id="mCancelBtn" onclick="cancelMoneyEdit()">Cancel edit</button>
+        </div>
         <p class="small" id="mMsg"></p>
       </div>
       <div class="card">
         <h3 style="margin-top:0">Add a channel</h3>
+        <p class="small" style="margin-top:0">Pick your bank &mdash; or cash, or a custom name.</p>
+        <div class="bankgrid" id="bankPicker"></div>
+        <label>Custom channel name</label>
         <div class="row"><input class="grow" id="newChannel" placeholder="e.g. Wallet, Savings jar"><button class="btn small" onclick="addChannel()">Add</button></div>
         <p class="small">BetterMe cannot read your bank or your messages &mdash; entries are added by hand, or pasted from a bank message.</p>
       </div>
@@ -588,13 +685,13 @@ label.navopt .ic{width:22px; text-align:center}
       </div>
       <h3>Heat map &mdash; last 26 weeks</h3>
       <div class="card">
-        <div class="heat" id="heatmap"></div>
-        <p class="small" style="margin-bottom:0">Darker green = more of the day&rsquo;s tasks completed. Removed blocks still count as given. Tap any square to open that day in the Calendar.</p>
+        <div id="heatmap"></div>
+        <p class="small" style="margin-bottom:0">Greener = more of that day&rsquo;s tasks completed; a faint square means nothing was done (or nothing was given). Removed blocks still count as given. Tap any square to open that day in the Calendar.</p>
       </div>
       <h3>Account &amp; sync</h3>
       <div class="card">
         <div id="bmLoggedOut">
-          <div style="text-align:center; margin:2px 0 10px"><img src="assets/logo.svg" alt="BetterMe logo" style="width:64px; height:64px; border-radius:16px"></div>
+          <div style="text-align:center; margin:2px 0 10px"><img src="assets/logo.png" alt="BetterMe logo" style="width:64px; height:64px; border-radius:16px"></div>
           <p class="small" style="margin-top:0">Create a free account to sync BetterMe across your phone and laptop. No account? The app still works fully on this device &mdash; your data stays in this browser.</p>
           <div id="googleBtnWrap" class="hidden" style="margin:12px 0">
             <div id="googleBtn"></div>
@@ -602,14 +699,32 @@ label.navopt .ic{width:22px; text-align:center}
           </div>
           <label>Email</label><input type="email" id="bmEmail" placeholder="Email" autocomplete="email">
           <label>Password</label><input type="password" id="bmPass" placeholder="Password (min 8 characters)" autocomplete="current-password">
+          <label>Username (new accounts only)</label>
+          <input id="bmUsername" placeholder="e.g. yuvi.codes" autocomplete="username" autocapitalize="none" oninput="bmCheckUsername()">
+          <p class="small" id="bmUserHint" style="margin:2px 0 0"></p>
+          <label>Phone (new accounts only)</label>
+          <input type="tel" id="bmPhone" placeholder="10-digit mobile number" autocomplete="tel">
+          <p class="small">Your username is yours forever &mdash; it cannot be changed once the account is made.</p>
           <div class="row" style="margin-top:12px">
             <button class="btn small" onclick="bmLogin()">Log in</button>
             <button class="btn small ghost" onclick="bmSignup()">Create account</button>
           </div>
           <p class="small" id="bmAuthMsg"></p>
+          <div id="bmClaim" class="hidden" style="margin-top:14px; border-top:1px solid var(--line); padding-top:12px">
+            <h3 style="margin-top:0">Pick your username</h3>
+            <p class="small">One last step for Google sign-in: choose the username your account will keep forever, and add your phone number.</p>
+            <label>Username</label>
+            <input id="bmClaimUsername" placeholder="e.g. yuvi.codes" autocomplete="username" autocapitalize="none" oninput="bmCheckClaimUsername()">
+            <p class="small" id="bmClaimHint" style="margin:2px 0 0"></p>
+            <label>Phone</label>
+            <input type="tel" id="bmClaimPhone" placeholder="10-digit mobile number" autocomplete="tel">
+            <div class="row" style="margin-top:12px"><button class="btn small" onclick="bmClaimUsername()">Finish sign-up</button></div>
+            <p class="small" id="bmClaimMsg"></p>
+          </div>
         </div>
         <div id="bmLoggedIn" class="hidden">
           <p class="small" style="margin-top:0">Logged in as <b id="bmUserEmail"></b></p>
+          <p class="small hidden" id="bmUsernameLine" style="margin-top:0"></p>
           <p class="small" id="bmSyncStatus">Sync status: &mdash;</p>
           <div class="row">
             <button class="btn small" onclick="bmSyncNow()">Sync now</button>
@@ -621,6 +736,13 @@ label.navopt .ic{width:22px; text-align:center}
             <button class="btn small ghost" onclick="bmDeleteAccount()">Delete account</button>
           </div>
           <p class="small">Deleting cloud data removes the synced copy from the server; the copy on this device stays until you clear it. Deleting the account removes your login and cloud data forever.</p>
+        </div>
+      </div>
+      <div id="findPeopleCard" class="hidden">
+        <h3>Find people</h3>
+        <div class="card">
+          <input id="bmFindQ" placeholder="Search by username&hellip;" autocapitalize="none" oninput="bmFindPeople()">
+          <div id="bmFindResults" style="margin-top:6px"></div>
         </div>
       </div>
       <h3>Connect your AI agent</h3>
@@ -660,7 +782,7 @@ label.navopt .ic{width:22px; text-align:center}
     <div class="morepane hidden" id="more-about">
       <div class="card">
         <img class="aboutphoto" src="assets/about-photo.jpg" alt="Yuvraj Gupta, developer of BetterMe">
-        <div class="row"><img src="assets/logo.svg" alt="" style="width:38px; height:38px; border-radius:10px"><h3 style="margin:0">About BetterMe</h3></div>
+        <div class="row"><img src="assets/logo.png" alt="" style="width:38px; height:38px; border-radius:10px"><h3 style="margin:0">About BetterMe</h3></div>
         <p class="small">A personal Life OS: habits, daily blocks, time tracking, money and a long-range roadmap. Free, private, offline-first &mdash; your data stays yours.</p>
         <p><b>Developed by Yuvraj Gupta</b></p>
         <div>
@@ -764,25 +886,14 @@ function uid(p){ return (p||'id')+Math.random().toString(36).slice(2,9)+Date.now
 function toast(msg){ const t=$('#toast'); if(!t) return; t.textContent=msg; t.style.display='block'; clearTimeout(toast._t); toast._t=setTimeout(()=>{ t.style.display='none'; },2400); }
 function moneyFmt(n){ const neg=n<0; const v=Math.abs(Math.round(n*100)/100); return (neg?'-':'')+'₹'+v.toLocaleString('en-IN'); }
 
-/* ================= seeds (generic, public) ================= */
+/* ================= state shape =================
+ * v2.4: a brand-new state starts BLANK — no sample blocks, habits, roadmap,
+ * channels, notes, trips or flaws. The user builds everything themselves.
+ * (Existing users' states are never reset: blank defaults only apply when
+ * a state is first created — see the load guard + migrateState below.) */
 const STATE_KEY='betterme_v1';
 const TAGS=['food','travel','clothes','study','recharge','home','health','fun','income','transfer'];
 const CHECKIN_OPTS=['Working / studying','Eating','Exercising','Resting','On phone','Commuting','With family / friends','Chores'];
-const HABITS_SEED=['Wake up on time','Exercise','Read for 20 minutes','Eat three proper meals','Focused work session','No phone before bed','Plan tomorrow'];
-const TEMPLATE_SEED=[
-  {title:'Block 1 — Deep work / study', sub:'Your most important work, phone away', mins:90, start:'09:00'},
-  {title:'Block 2 — Skill practice', sub:'Deliberate practice on one skill', mins:60, start:'11:30'},
-  {title:'Exercise', sub:'Move your body — walk, stretch, train', mins:30, start:'17:30'},
-  {title:'Reading', sub:'Read something that makes you better', mins:20, start:'21:00'},
-  {title:'Plan + shutdown', sub:'Review the day, set tomorrow, phone down', mins:10, start:'21:30'}
-];
-const ROADMAP_SEED=[
-  {name:'Phase 1 — Foundations', ms:['Set up your daily routine','Learn the basics of your goal','Score your first small win','Track your habits every day']},
-  {name:'Phase 2 — Build', ms:['Deepen your skills','Finish a bigger project','Review progress every month','Fix your weak spots']},
-  {name:'Phase 3 — Grow', ms:['Take on a real challenge','Find a mentor or community','Share your work with others','Raise your targets']},
-  {name:'Phase 4 — Sustain', ms:['Keep the routine going','Polish your best work','Set the next goal','Help someone else learn']}
-];
-const FLAWS_SEED=['Mindless scrolling','Skipping planned work','Staying up too late'];
 
 function defaultState(){
   const tk=todayKey();
@@ -790,19 +901,20 @@ function defaultState(){
     v:2, created:tk, agentToken:null,
     settings:{ theme:'auto', planStart:tk, planTotal:731, moneyFloor:0, textSize:'comfortable',
       navTabs:['today','calendar','habits','notes','stats','clock','muse','more'],
-      goal:'Tap to set your goal', goalPhoto:null,
-      goalDetail:'Break it into small daily steps, then show up for them. Edit this any time from the goal banner.' },
+      goal:'', goalPhoto:null, goalDetail:'', hideGetStarted:false },
     profile:{ name:'', avatar:null },
-    template:TEMPLATE_SEED.map(t=>({id:uid('tpl'), title:t.title, sub:t.sub, mins:t.mins, start:t.start})),
+    template:[],   // {id,title,sub,mins,start} — the user's daily block template
     days:{},   // key -> { tasks:[{id,tplId,title,sub,mins,start,status,startedMin,finishedMin,actualMin}] }
-    habits:HABITS_SEED.map(n=>({id:uid('h'), name:n, log:{}})),
+    habits:[],   // {id,name,log:{dateKey:true},view:'heat'|'bars'}
     checkins:[],  // {id, date, activity, startMin, endMin|null}
-    money:{ channels:[{id:'cash',name:'Cash'},{id:'bank',name:'Bank account'}],
-            entries:[] },  // {id,date,channelId,type,amount,who,txn,tag}
-    notes:[],   // {id,title,body,parentId,done}
-    flaws:FLAWS_SEED.map(n=>({id:uid('f'), name:n, catches:{}})),
-    roadmap:ROADMAP_SEED.map(p=>({id:uid('ph'), name:p.name, milestones:p.ms.map(m=>({id:uid('ms'), text:m, done:false}))})),
+    money:{ channels:[],   // {id,name,bankDomain|null}
+            entries:[] },  // {id,date,channelId,type,amount,who,txn,tag,note}
+    notes:[],   // {id,title,body,parentId,done,photo}
+    notesBoard:[],  // {id,x,y,title,body}
+    flaws:[],   // {id,name,catches:{dateKey:count}}
+    roadmap:[],   // {id,name,milestones:[{id,text,done}]}
     trips:[],   // {id,name,journal,expenses:[{id,label,amount,date}]}
+    chat:[],    // Muse-tab chat {role:'user'|'assistant', content} — last 30 kept
     focusSessions:[], // {id,date,mins,note}
     alarms:[]   // {id,time,label,firedKey}
   };
@@ -816,6 +928,13 @@ function migrateState(){
   S.settings=Object.assign(d.settings, S.settings||{});
   if(!Array.isArray(S.settings.navTabs)||!S.settings.navTabs.length) S.settings.navTabs=d.settings.navTabs.slice();
   S.profile=Object.assign(d.profile, S.profile||{});
+  // v2.4 additions — filled in for existing states, never wiping user data
+  if(!Array.isArray(S.chat)) S.chat=[];
+  if(!Array.isArray(S.notesBoard)) S.notesBoard=[];
+  if(!Array.isArray(S.notes)) S.notes=[];
+  if(!S.money || typeof S.money!=='object') S.money={channels:[], entries:[]};
+  if(!Array.isArray(S.money.channels)) S.money.channels=[];
+  if(!Array.isArray(S.money.entries)) S.money.entries=[];
 }
 migrateState();
 function save(){ localStorage.setItem(STATE_KEY, JSON.stringify(S)); }
@@ -914,7 +1033,7 @@ function renderHeader(){
   if(dl){ const left=S.settings.planTotal-Math.max(1,dayNum());
     dl.textContent = left>0 ? left+' days left · ends '+fmtDateLong(addDays(S.settings.planStart, S.settings.planTotal-1))
                             : 'Plan window finished — set a new one in Settings.'; }
-  const gt=$('#goalText'); if(gt) gt.textContent=S.settings.goal;
+  const gt=$('#goalText'); if(gt) gt.textContent=S.settings.goal||'Set your goal';
   const gd=$('#goalDetailText'); if(gd) gd.textContent=S.settings.goalDetail;
   const gp=$('#goalPhoto');
   if(gp){ if(S.settings.goalPhoto){ gp.src=S.settings.goalPhoto; gp.classList.remove('hidden'); } else { gp.removeAttribute('src'); gp.classList.add('hidden'); } }
@@ -932,6 +1051,98 @@ function saveGoal(){
   S.settings.goalDetail=d;
   save(); renderHeader(); toggleGoalDisc(); toast('Goal saved');
 }
+
+/* ================= inline text editing (v2.4) =================
+ * Tap the pencil next to any label and it becomes an input right there;
+ * Enter/blur saves into state (and syncs), Esc cancels. After a save the
+ * owning section simply re-renders from state. */
+function startInlineEdit(span, current, onSave, rerender){
+  if(!span || span.dataset.editing) return;
+  span.dataset.editing='1';
+  const inp=document.createElement('input');
+  inp.className='inlineed'; inp.value=current||''; inp.setAttribute('aria-label','Edit text');
+  span.replaceWith(inp);
+  inp.focus(); try{ inp.select(); }catch(e){}
+  let done=false;
+  function finish(commit){
+    if(done) return; done=true;
+    const v=inp.value.trim();
+    if(commit && v && v!==current) onSave(v);
+    if(rerender) rerender();
+  }
+  inp.addEventListener('blur', ()=>finish(true));
+  inp.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ e.preventDefault(); finish(true); }
+    else if(e.key==='Escape'){ e.preventDefault(); finish(false); }
+  });
+}
+function pencilHTML(onclickFn){
+  return '<button class="pencil" onclick="'+onclickFn+'" aria-label="Edit" title="Edit">&#9998;</button>';
+}
+
+/* ---- per-entity rename entry points (called from rendered lists) ---- */
+function editTaskField(id, field){
+  const t=findTask(todayKey(), id); if(!t) return;
+  const span=document.querySelector('.taskrow[data-id="'+id+'"] '+(field==='title'?'.t':'.s'));
+  startInlineEdit(span, t[field], v=>{ t[field]=v; save(); }, ()=>renderToday());
+}
+function editTplField(id, field){
+  const t=S.template.find(x=>x.id===id); if(!t) return;
+  const span=document.querySelector('[data-tpl="'+id+'-'+field+'"]');
+  startInlineEdit(span, t[field], v=>{ t[field]=v; save(); toast('Template updated — applies from tomorrow'); }, ()=>renderSettings());
+}
+function renameHabit(id){
+  const h=S.habits.find(x=>x.id===id); if(!h) return;
+  const span=document.querySelector('[data-habit-name="'+id+'"]');
+  startInlineEdit(span, h.name, v=>{ h.name=v; save(); }, ()=>renderHabits());
+}
+function renameFlaw(id){
+  const f=S.flaws.find(x=>x.id===id); if(!f) return;
+  const span=document.querySelector('[data-flaw-name="'+id+'"]');
+  startInlineEdit(span, f.name, v=>{ f.name=v; save(); }, ()=>renderFlaws());
+}
+function renamePhase(pid){
+  const p=S.roadmap.find(x=>x.id===pid); if(!p) return;
+  const span=document.querySelector('[data-phase-name="'+pid+'"]');
+  startInlineEdit(span, p.name, v=>{ p.name=v; save(); }, ()=>renderRoadmap());
+}
+function renameMilestone(pid, mid){
+  const p=S.roadmap.find(x=>x.id===pid); if(!p) return;
+  const m=p.milestones.find(x=>x.id===mid); if(!m) return;
+  const span=document.querySelector('[data-ms-text="'+mid+'"]');
+  startInlineEdit(span, m.text, v=>{ m.text=v; save(); }, ()=>renderRoadmap());
+}
+function renameChannel(cid){
+  const c=S.money.channels.find(x=>x.id===cid); if(!c) return;
+  const span=document.querySelector('[data-channel-name="'+cid+'"]');
+  startInlineEdit(span, c.name, v=>{ c.name=v; save(); }, ()=>renderMoney());
+}
+function renameTrip(tid){
+  const t=S.trips.find(x=>x.id===tid); if(!t) return;
+  const span=document.querySelector('[data-trip-name="'+tid+'"]');
+  startInlineEdit(span, t.name, v=>{ t.name=v; save(); }, ()=>renderTrips());
+}
+function renameNote(nid){
+  const n=S.notes.find(x=>x.id===nid); if(!n) return;
+  const span=document.querySelector('[data-note-title="'+nid+'"]');
+  startInlineEdit(span, n.title, v=>{ n.title=v; save(); }, ()=>renderNotes());
+}
+
+/* ================= get-started checklist (v2.4, blank start) ================= */
+function renderGetStarted(){
+  const el=$('#getStarted'); if(!el) return;
+  const steps=[
+    {label:'Set your goal', done:!!S.settings.goal, act:"toggleGoalDisc()"},
+    {label:'Add your first block', done:S.template.length>0, act:"goSection('settings')"},
+    {label:'Add your first habit', done:S.habits.length>0, act:"showTab('habits')"}
+  ];
+  if(S.settings.hideGetStarted || steps.every(s=>s.done)){ el.classList.add('hidden'); el.innerHTML=''; return; }
+  el.innerHTML='<div class="row"><h3 style="margin:0">Get started</h3><button class="pencil right" onclick="dismissGetStarted()" aria-label="Dismiss">&#10005;</button></div>'+
+    '<p class="small">Welcome to your blank Life OS. Three small steps and it is yours:</p>'+
+    steps.map(s=>'<div class="gsstep'+(s.done?' done':'')+'"><span class="tick">'+(s.done?'&#10003;':'')+'</span><span class="gt grow">'+esc(s.label)+'</span>'+(s.done?'':'<button class="btn small ghost" onclick="'+s.act+'">Do it</button>')+'</div>').join('');
+  el.classList.remove('hidden');
+}
+function dismissGetStarted(){ S.settings.hideGetStarted=true; save(); renderGetStarted(); }
 
 /* ================= image uploads (goal photo, avatar) ================= */
 function fileToDataURL(file, maxDim, quality, cb){
@@ -1035,11 +1246,14 @@ function taskRowHTML(t, frozen){
     else if(st==='working') controls='<div class="row tight" style="margin-top:8px"><button class="btn small" onclick="completeTask(\''+t.id+'\')">&#10003; Complete</button><button class="btn small ghost" onclick="removeTask(\''+t.id+'\')">&#10005; Remove</button></div>';
     else if(st==='done') controls='<div class="row tight" style="margin-top:8px"><button class="btn small ghost" onclick="undoTask(\''+t.id+'\')">Undo</button></div>';
   }
+  const canEdit=!frozen && st!=='done';
+  const titleHTML='<div class="t">'+esc(t.title)+(canEdit?' '+pencilHTML("editTaskField('"+t.id+"','title')"):'')+'</div>';
+  const subHTML=t.sub? '<div class="s">'+esc(t.sub)+(canEdit?' '+pencilHTML("editTaskField('"+t.id+"','sub')"):'')+'</div>'
+    : (canEdit? '<div class="s"><button class="pencil" onclick="editTaskField(\''+t.id+'\',\'sub\')">+ sub-line</button></div>' : '');
   return '<div class="taskwrap" data-wrap="'+t.id+'">'+
     '<div class="taskunder"><span class="u-done">&#10003; Complete</span><span class="u-rem">Remove &#10005;</span></div>'+
     '<div class="taskrow '+st+'" data-id="'+t.id+'">'+
-      '<div class="row" style="align-items:flex-start"><div class="grow"><div class="t">'+esc(t.title)+'</div>'+
-      (t.sub?'<div class="s">'+esc(t.sub)+'</div>':'')+stamp+'</div>'+
+      '<div class="row" style="align-items:flex-start"><div class="grow">'+titleHTML+subHTML+stamp+'</div>'+
       '<span class="chip">'+esc(fmtMin(t.mins))+' · '+esc(fmtClock(startToMin(t.start)))+'</span></div>'+
       controls+
     '</div></div>';
@@ -1050,7 +1264,11 @@ function renderTasks(){
   const ts=sortedTasks(k);
   const act=ts.filter(t=>t.status!=='removed');
   const rem=ts.filter(t=>t.status==='removed');
-  list.innerHTML=act.length? act.map(t=>taskRowHTML(t,false)).join('') : '<p class="small">No active blocks left today.</p>';
+  if(!ts.length){
+    list.innerHTML='<p class="small">No blocks yet — your day is a blank page.</p><button class="btn small" onclick="goSection(\'settings\')">Create your first block</button>';
+  }else{
+    list.innerHTML=act.length? act.map(t=>taskRowHTML(t,false)).join('') : '<p class="small">No active blocks left today.</p>';
+  }
   const rl=$('#removedList');
   if(rl) rl.innerHTML=rem.length? '<div class="tag-removed">Removed (still counted as given): '+rem.map(t=>esc(t.title)).join(' · ')+'</div>' : '';
   attachSwipe();
@@ -1108,7 +1326,7 @@ function reportHTML(k){
     '<p class="small" style="margin-top:2px">Habits followed: '+(hab.length? hab.map(h=>esc(h.name)).join(', ') : 'none logged')+'.</p>';
 }
 function renderReport(){ const el=$('#dailyReport'); if(el) el.innerHTML=reportHTML(todayKey()); }
-function renderToday(){ ensureToday(); renderHeader(); renderNextUp(); renderCheckin(); renderBudget(); renderTasks(); renderReport(); }
+function renderToday(){ ensureToday(); renderHeader(); renderGetStarted(); renderNextUp(); renderCheckin(); renderBudget(); renderTasks(); renderReport(); }
 
 /* ================= calendar ================= */
 let calMode='month', calCursor=todayKey(), calSel=todayKey();
@@ -1179,17 +1397,49 @@ function deleteHabit(id){
   if(!confirm('Remove this habit and its history?')) return;
   S.habits=S.habits.filter(h=>h.id!==id); save(); renderHabits();
 }
+function habitBarsSVG(h){
+  const k=todayKey(); const dow=(parseKey(k).getDay()+6)%7;
+  const thisMonday=addDays(k,-dow);
+  const counts=[];
+  for(let w=7;w>=0;w--){
+    const mon=addDays(thisMonday,-7*w); let n=0;
+    for(let d=0;d<7;d++){ if(h.log[addDays(mon,d)]) n++; }
+    counts.push(n);
+  }
+  const W=248, H=64, bw=22, gap=(W-bw*8)/7, maxH=44;
+  let bars='';
+  counts.forEach((n,i)=>{
+    const bh=n? Math.max(3, Math.round(n/7*maxH)) : 0;
+    const x=Math.round(i*(bw+gap));
+    bars+='<rect x="'+x+'" y="'+(maxH-bh)+'" width="'+bw+'" height="'+bh+'" rx="4" fill="'+(n?'var(--green)':'var(--heat0)')+'"/>'+
+      '<text x="'+(x+bw/2)+'" y="'+(maxH+13)+'" font-size="9.5" fill="var(--muted)" text-anchor="middle">'+n+'</text>';
+  });
+  return '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Days done per week, last 8 weeks">'+bars+'</svg>'+
+    '<div class="tiny">Days done per week · last 8 weeks (0–7)</div>';
+}
+function setHabitView(id, view){
+  const h=S.habits.find(x=>x.id===id); if(!h) return;
+  h.view=view; save(); renderHabits();
+}
 function renderHabits(){
   const el=$('#habitList'); if(!el) return;
   const k=todayKey();
   el.innerHTML=S.habits.map(h=>{
-    let cells='';
-    for(let i=27;i>=0;i--){ const dk=addDays(k,-i); cells+='<i class="'+(h.log[dk]?'on':'')+'" title="'+dk+'"></i>'; }
+    const view=h.view==='bars'?'bars':'heat';
+    let viz='';
+    if(view==='bars'){ viz='<div style="margin-top:8px">'+habitBarsSVG(h)+'</div>'; }
+    else{
+      let cells='';
+      for(let i=27;i>=0;i--){ const dk=addDays(k,-i); cells+='<i class="'+(h.log[dk]?'on':'')+'" title="'+dk+'"></i>'; }
+      viz='<div class="grid28">'+cells+'</div>';
+    }
     const doneToday=!!h.log[k];
-    return '<div class="hrow"><div class="grow"><span class="nm">'+esc(h.name)+'</span> <span class="streak">· '+habitStreak(h)+' day streak</span><div class="grid28">'+cells+'</div></div>'+
+    return '<div class="hrow"><div class="grow"><span class="nm" data-habit-name="'+h.id+'">'+esc(h.name)+'</span>'+pencilHTML("renameHabit('"+h.id+"')")+' <span class="streak">· '+habitStreak(h)+' day streak</span>'+
+      '<div class="row tight" style="margin-top:6px"><button class="logbtn'+(view==='heat'?' on':'')+'" onclick="setHabitView(\''+h.id+'\',\'heat\')">Heat</button><button class="logbtn'+(view==='bars'?' on':'')+'" onclick="setHabitView(\''+h.id+'\',\'bars\')">Bars</button></div>'+
+      viz+'</div>'+
       '<button class="logbtn'+(doneToday?' on':'')+'" onclick="toggleHabit(\''+h.id+'\')">'+(doneToday?'Done ✓':'Log today')+'</button>'+
       '<button class="logbtn" onclick="deleteHabit(\''+h.id+'\')" aria-label="Delete habit">&#10005;</button></div>';
-  }).join('') || '<p class="small">No habits yet.</p>';
+  }).join('') || '<p class="small">No habits yet — add your first one below. Small and daily beats big and rare.</p>';
 }
 
 /* ================= notes ================= */
@@ -1203,19 +1453,34 @@ function noteNodeHTML(n, depth){
   const count=st.total? '<span class="streak"> · '+st.done+' of '+st.total+' done below</span>':'';
   let html='<div class="note'+(n.done?' done':'')+'"><div class="nhead">'+
     '<input type="checkbox" class="cb" '+(n.done?'checked':'')+' onchange="toggleNote(\''+n.id+'\')">'+
-    '<div class="grow"><span class="nt">'+esc(n.title)+'</span>'+count+
+    '<div class="grow"><span class="nt" data-note-title="'+n.id+'">'+esc(n.title)+'</span>'+pencilHTML("renameNote('"+n.id+"')")+count+
     (n.body?'<div class="small">'+esc(n.body)+'</div>':'')+
-    '<div class="row tight" style="margin-top:4px"><button class="logbtn" onclick="addNote(\''+n.id+'\')">+ Sub-note</button><button class="logbtn" onclick="deleteNote(\''+n.id+'\')">&#10005;</button></div>'+
+    (n.photo?'<img class="notephoto" src="'+n.photo+'" alt="Photo attached to this note">':'')+
+    '<div class="row tight" style="margin-top:4px"><button class="logbtn" onclick="addNote(\''+n.id+'\')">+ Sub-note</button>'+
+    '<button class="logbtn" onclick="notePhoto(\''+n.id+'\')">'+(n.photo?'Change photo':'&#128247; Photo')+'</button>'+
+    (n.photo?'<button class="logbtn" onclick="removeNotePhoto(\''+n.id+'\')">Remove photo</button>':'')+
+    '<button class="logbtn" onclick="deleteNote(\''+n.id+'\')">&#10005;</button></div>'+
     '</div></div>';
   S.notes.filter(x=>x.parentId===n.id).forEach(c=>{ html+=noteNodeHTML(c, depth+1); });
   return html+'</div>';
 }
+let notePhotoTarget=null;
+function notePhoto(id){ notePhotoTarget=id; const f=$('#notePhotoFile'); if(f) f.click(); }
+function onNotePhoto(ev){
+  const f=ev.target.files&&ev.target.files[0]; ev.target.value=''; if(!f||!notePhotoTarget) return;
+  const id=notePhotoTarget; notePhotoTarget=null;
+  fileToDataURL(f, 1200, 0.85, function(d){
+    const n=S.notes.find(x=>x.id===id); if(!n) return;
+    n.photo=d; save(); renderNotes(); toast('Photo added to note');
+  });
+}
+function removeNotePhoto(id){ const n=S.notes.find(x=>x.id===id); if(n){ n.photo=null; save(); renderNotes(); } }
 function addNote(parentId){
   let title, body='';
   if(parentId){ title=prompt('Sub-note title:'); if(!title) return; }
   else{ title=$('#newNoteTitle').value.trim(); body=$('#newNoteBody').value.trim(); if(!title){ toast('Give the note a title'); return; }
     $('#newNoteTitle').value=''; $('#newNoteBody').value=''; }
-  S.notes.push({id:uid('n'), title:title, body:body, parentId:parentId||null, done:false});
+  S.notes.push({id:uid('n'), title:title, body:body, parentId:parentId||null, done:false, photo:null});
   save(); renderNotes();
 }
 function toggleNote(id){ const n=S.notes.find(x=>x.id===id); if(n){ n.done=!n.done; save(); renderNotes(); } }
@@ -1233,7 +1498,92 @@ function renderNotes(){
     return;
   }
   const roots=S.notes.filter(n=>!n.parentId);
-  el.innerHTML=roots.length? roots.map(n=>noteNodeHTML(n,0)).join('') : '<p class="small">No notes yet. Add one below — notes can branch into sub-notes.</p>';
+  el.innerHTML=roots.length? roots.map(n=>noteNodeHTML(n,0)).join('') : '<p class="small">No notes yet. Add one below — notes can branch into sub-notes, and each note can carry a photo.</p>';
+}
+
+/* ================= notes board (v2.4) ================= */
+let notesView='tree', boardEditId=null;
+function setNotesView(v){ notesView=v; renderNotesView(); }
+function renderNotesView(){
+  const tw=$('#notesTreeWrap'), bw=$('#notesBoardWrap');
+  const tb=$('#notesTreeBtn'), bb=$('#notesBoardBtn');
+  if(!tw||!bw) return;
+  if(notesView==='board'){
+    tw.classList.add('hidden'); bw.classList.remove('hidden');
+    if(tb) tb.className='btn small ghost'; if(bb) bb.className='btn small';
+    renderBoard();
+  }else{
+    bw.classList.add('hidden'); tw.classList.remove('hidden');
+    if(tb) tb.className='btn small'; if(bb) bb.className='btn small ghost';
+    renderNotes();
+  }
+}
+function renderBoard(){
+  const cv=$('#boardCanvas'); if(!cv) return;
+  if(!S.notesBoard.length){
+    cv.innerHTML='<div style="position:absolute; left:28px; top:24px; color:#9c9c96; font-size:14.5px">Empty canvas — tap &ldquo;+ Add block&rdquo; to start.</div>';
+    return;
+  }
+  cv.innerHTML=S.notesBoard.map(b=>{
+    if(b.id===boardEditId){
+      return '<div class="bblock" style="left:'+b.x+'px; top:'+b.y+'px" data-bid="'+b.id+'">'+
+        '<div class="bhead"><span class="bt">Editing block</span></div><div class="bb">'+
+        '<input class="inlineed" id="be-title" value="'+esc(b.title)+'">'+
+        '<textarea class="inlineed" id="be-body" rows="4" style="margin-top:6px" placeholder="Write something…">'+esc(b.body||'')+'</textarea>'+
+        '<div class="row tight" style="margin-top:7px"><button class="btn small" onclick="saveBoardEdit(\''+b.id+'\')">Done</button></div></div></div>';
+    }
+    return '<div class="bblock" style="left:'+b.x+'px; top:'+b.y+'px" data-bid="'+b.id+'">'+
+      '<div class="bhead" data-drag="'+b.id+'"><span class="bt">'+esc(b.title||'Untitled')+'</span><button class="bx" onclick="deleteBoardBlock(\''+b.id+'\')" aria-label="Delete block">&#10005;</button></div>'+
+      '<div class="bb" onclick="editBoardBlock(\''+b.id+'\')">'+(b.body? esc(b.body) : '<span style="color:#8a8a84">Click to write…</span>')+'</div></div>';
+  }).join('');
+  attachBoardDrag();
+}
+function addBoardBlock(){
+  const sc=$('#boardScroll');
+  const off=(S.notesBoard.length%6)*28;
+  const b={ id:uid('bb'),
+    x:Math.max(8, Math.round(24+(sc?sc.scrollLeft:0)+off)),
+    y:Math.max(8, Math.round(24+(sc?sc.scrollTop:0)+off)),
+    title:'New block', body:'' };
+  S.notesBoard.push(b); boardEditId=b.id; save(); renderBoard();
+}
+function editBoardBlock(id){ boardEditId=id; renderBoard(); }
+function saveBoardEdit(id){
+  const b=S.notesBoard.find(x=>x.id===id); if(!b) return;
+  const t=$('#be-title'), bd=$('#be-body');
+  if(t) b.title=t.value.trim()||'Untitled';
+  if(bd) b.body=bd.value;
+  boardEditId=null; save(); renderBoard();
+}
+function deleteBoardBlock(id){
+  S.notesBoard=S.notesBoard.filter(x=>x.id!==id);
+  if(boardEditId===id) boardEditId=null;
+  save(); renderBoard();
+}
+function boardMove(id, x, y){
+  const b=S.notesBoard.find(v=>v.id===id); if(!b) return;
+  b.x=Math.max(0, Math.round(x)); b.y=Math.max(0, Math.round(y));
+}
+function attachBoardDrag(){
+  $$('#boardCanvas .bhead[data-drag]').forEach(head=>{
+    const id=head.getAttribute('data-drag'); const block=head.parentElement;
+    let sx=0, sy=0, ox=0, oy=0, dragging=false;
+    head.addEventListener('pointerdown', e=>{
+      if(e.target && e.target.tagName==='BUTTON') return;
+      const b=S.notesBoard.find(v=>v.id===id); if(!b) return;
+      sx=e.clientX; sy=e.clientY; ox=b.x; oy=b.y; dragging=true;
+      try{ head.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    head.addEventListener('pointermove', e=>{
+      if(!dragging) return;
+      const nx=ox+(e.clientX-sx), ny=oy+(e.clientY-sy);
+      block.style.left=nx+'px'; block.style.top=ny+'px';
+      boardMove(id, nx, ny);
+    });
+    const end=()=>{ if(!dragging) return; dragging=false; save(); };
+    head.addEventListener('pointerup', end);
+    head.addEventListener('pointercancel', end);
+  });
 }
 
 /* ================= stats ================= */
@@ -1303,6 +1653,75 @@ function renderStats(){
     '<div class="grow"><div class="midnum tabnum">'+esc(moneyFmt(projected))+'</div><div class="small">projected spend by month-end</div></div>'+
     '<div class="grow"><div class="midnum tabnum">'+savings+'%</div><div class="small">savings rate this month</div></div></div>'+
     '<p class="small" style="margin-bottom:0">This month: '+esc(moneyFmt(mCr))+' in · '+esc(moneyFmt(mDb))+' out across '+keys.length+' recorded day(s).</p>';
+  renderCompare();
+}
+
+/* ================= stats: compare periods (v2.4) ================= */
+const CMP_PRESETS=[
+  {id:'thisweek', label:'This week'}, {id:'lastweek', label:'Last week'},
+  {id:'thismonth', label:'This month'}, {id:'lastmonth', label:'Last month'},
+  {id:'custom', label:'Custom dates'}
+];
+let cmpSel={A:'thismonth', B:'lastmonth'};
+function cmpRange(which){
+  const sel=cmpSel[which]; const tk=todayKey(); const now=parseKey(tk);
+  if(sel==='custom'){
+    const f=$('#cmp'+which+'From'), t=$('#cmp'+which+'To');
+    return { from:(f&&f.value)||tk, to:(t&&t.value)||tk };
+  }
+  if(sel==='thisweek'){ const dow=(now.getDay()+6)%7; return { from:addDays(tk,-dow), to:tk }; }
+  if(sel==='lastweek'){ const dow=(now.getDay()+6)%7; const mon=addDays(tk,-dow); return { from:addDays(mon,-7), to:addDays(mon,-1) }; }
+  if(sel==='thismonth'){ return { from:tk.slice(0,8)+'01', to:tk }; }
+  const first=new Date(now.getFullYear(), now.getMonth()-1, 1);
+  const last=new Date(now.getFullYear(), now.getMonth(), 0);
+  return { from:todayKey(first), to:todayKey(last) };
+}
+function periodMetrics(r){
+  let given=0, done=0;
+  Object.keys(S.days).forEach(k=>{ if(k>=r.from&&k<=r.to){ dayTasks(k).forEach(t=>{ given++; if(t.status==='done') done++; }); } });
+  let habitLogs=0;
+  S.habits.forEach(h=>{ Object.keys(h.log||{}).forEach(k=>{ if(k>=r.from&&k<=r.to) habitLogs++; }); });
+  let tracked=0;
+  S.checkins.forEach(c=>{ if(c.date>=r.from&&c.date<=r.to){ const end=c.endMin!=null? c.endMin : (c.date===todayKey()? nowMin() : 1439); tracked+=Math.max(0, end-c.startMin); } });
+  let mIn=0, mOut=0;
+  S.money.entries.forEach(e=>{ if(e.date>=r.from&&e.date<=r.to){ if(e.type==='credit') mIn+=+e.amount||0; else mOut+=+e.amount||0; } });
+  return { given:given, done:done, pct:given? Math.round(done/given*100):0, habitLogs:habitLogs, tracked:tracked, mIn:mIn, mOut:mOut };
+}
+function cmpPresetChange(which){
+  const sel=$('#cmp'+which); if(sel) cmpSel[which]=sel.value;
+  const wrap=$('#cmpCustom'+which); if(wrap) wrap.style.display=cmpSel[which]==='custom'?'':'none';
+  renderCompare();
+}
+function renderCompare(){
+  const res=$('#cmpResult'); if(!res) return;
+  const aSel=$('#cmpA'), bSel=$('#cmpB');
+  if(aSel && !aSel.options.length){
+    [aSel,bSel].forEach((s,i)=>{ if(s){ s.innerHTML=CMP_PRESETS.map(p=>'<option value="'+p.id+'">'+p.label+'</option>').join(''); s.value=i===0?cmpSel.A:cmpSel.B; } });
+    ['A','B'].forEach(w=>{
+      const wrap=$('#cmpCustom'+w); if(wrap) wrap.style.display=cmpSel[w]==='custom'?'':'none';
+      const r=cmpRange(w); const f=$('#cmp'+w+'From'), t=$('#cmp'+w+'To');
+      if(f&&!f.value) f.value=r.from; if(t&&!t.value) t.value=r.to;
+    });
+  }
+  const ra=cmpRange('A'), rb=cmpRange('B');
+  const A=periodMetrics(ra), B=periodMetrics(rb);
+  function drow(label, va, vb, fmt, invert){
+    const d=vb-va; const good=invert? d<0 : d>0;
+    const cls=d===0?'':(good?'delta-up':'delta-dn');
+    const arrow=d===0?'— ':(d>0?'▲ ':'▼ ');
+    return '<tr><td>'+label+'</td><td>'+fmt(va)+'</td><td>'+fmt(vb)+'</td><td class="'+cls+'">'+arrow+(d===0?'0':fmt(Math.abs(d)))+'</td></tr>';
+  }
+  const fi=v=>String(Math.round(v)), fm=v=>moneyFmt(v), ft=v=>fmtMin(v), fp=v=>v+'%';
+  res.innerHTML='<p class="small">A: '+esc(fmtDateLong(ra.from))+' → '+esc(fmtDateLong(ra.to))+' &nbsp;·&nbsp; B: '+esc(fmtDateLong(rb.from))+' → '+esc(fmtDateLong(rb.to))+'</p>'+
+    '<table class="cmptable"><tr><th>Metric</th><th>A</th><th>B</th><th>B − A</th></tr>'+
+    drow('Tasks given', A.given, B.given, fi)+
+    drow('Tasks done', A.done, B.done, fi)+
+    drow('Completion %', A.pct, B.pct, fp)+
+    drow('Habit logs', A.habitLogs, B.habitLogs, fi)+
+    drow('Time tracked', A.tracked, B.tracked, ft)+
+    drow('Money in', A.mIn, B.mIn, fm)+
+    drow('Money out', A.mOut, B.mOut, fm, true)+
+    '</table>';
 }
 
 /* ================= clock ================= */
@@ -1438,6 +1857,49 @@ function buildBriefing(){
   L.push(''); L.push('Money balance: '+moneyFmt(totalBalance())+'.');
   return L.join('\n');
 }
+/* ================= Muse chat (v2.4) =================
+ * Talks to POST /api/chat with the user's login token. If the server has
+ * no AI key configured it answers 501 and we say so plainly — the computed
+ * answers above keep working regardless. History lives in state (last 30)
+ * so it syncs like everything else. */
+let chatBusy=false, chatOff=false;
+function renderChat(){
+  const list=$('#chatList'); if(!list) return;
+  const msgs=S.chat||[];
+  list.innerHTML=msgs.length? msgs.map(m=>'<div class="chatmsg '+(m.role==='user'?'me':'ai')+'">'+esc(m.content)+'</div>').join('')
+    : '<p class="small" style="margin:4px 0">No chat yet. Ask about your day, your habits or your money — Muse can see your BetterMe summary.</p>';
+  list.scrollTop=list.scrollHeight;
+  const off=$('#chatOff');
+  if(off){
+    if(chatOff){ off.textContent='Chat isn\u2019t switched on yet — the app owner needs to add the AI key.'; off.classList.remove('hidden'); }
+    else off.classList.add('hidden');
+  }
+}
+function sendChat(){
+  if(chatBusy) return;
+  const inp=$('#chatInput'); if(!inp) return;
+  const text=inp.value.trim(); if(!text) return;
+  const token=localStorage.getItem('betterme_token');
+  if(!token){ toast('Log in first (More → Profile) — chat uses your account'); return; }
+  inp.value='';
+  S.chat.push({role:'user', content:text});
+  S.chat=S.chat.slice(-30); save(); renderChat();
+  chatBusy=true;
+  const btn=$('#chatSendBtn'); if(btn) btn.disabled=true;
+  fetch('/api/chat', { method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+token },
+      body:JSON.stringify({ messages:S.chat.map(m=>({ role:m.role, content:m.content })) }) })
+    .then(r=>r.json().then(d=>({ status:r.status, d:d })))
+    .then(res=>{
+      if(res.status===501){ chatOff=true; renderChat(); return; }
+      if(res.status!==200 || !res.d.reply) throw new Error('chat failed');
+      S.chat.push({ role:'assistant', content:res.d.reply });
+      S.chat=S.chat.slice(-30); save(); renderChat();
+    })
+    .catch(()=>{ toast('Chat could not reach the server — the quick answers below still work'); })
+    .then(()=>{ chatBusy=false; const b=$('#chatSendBtn'); if(b) b.disabled=false; });
+}
+
 function renderBriefing(){ const el=$('#briefText'); if(el) el.value=buildBriefing(); }
 function copyBriefing(){
   renderBriefing(); const t=$('#briefText'); if(!t) return; t.select();
@@ -1446,7 +1908,77 @@ function copyBriefing(){
 }
 
 /* ================= money ================= */
-let moneyChannelSel='all', moneyType='debit';
+const BANKS=[
+  {name:'State Bank of India', domain:'sbi.co.in'},
+  {name:'HDFC Bank', domain:'hdfcbank.com'},
+  {name:'ICICI Bank', domain:'icicibank.com'},
+  {name:'Axis Bank', domain:'axisbank.com'},
+  {name:'Kotak Mahindra Bank', domain:'kotak.com'},
+  {name:'Punjab National Bank', domain:'pnbindia.in'},
+  {name:'Bank of Baroda', domain:'bankofbaroda.in'},
+  {name:'Canara Bank', domain:'canarabank.com'},
+  {name:'Union Bank of India', domain:'unionbankofindia.co.in'},
+  {name:'Bank of India', domain:'bankofindia.co.in'},
+  {name:'IDBI Bank', domain:'idbibank.in'},
+  {name:'YES BANK', domain:'yesbank.in'},
+  {name:'IndusInd Bank', domain:'indusind.com'},
+  {name:'Federal Bank', domain:'federalbank.co.in'},
+  {name:'RBL Bank', domain:'rblbank.com'},
+  {name:'Bandhan Bank', domain:'bandhanbank.com'},
+  {name:'AU Small Finance Bank', domain:'aubank.in'},
+  {name:'Ujjivan Small Finance Bank', domain:'ujjivansfb.in'},
+  {name:'Indian Bank', domain:'indianbank.in'},
+  {name:'Central Bank of India', domain:'centralbankofindia.co.in'},
+  {name:'Bank of Maharashtra', domain:'bankofmaharashtra.in'},
+  {name:'Punjab & Sind Bank', domain:'punjabandsindbank.co.in'},
+  {name:'UCO Bank', domain:'ucobank.com'},
+  {name:'Indian Overseas Bank', domain:'iob.in'},
+  {name:'J&K Bank', domain:'jkbank.com'},
+  {name:'Paytm Payments Bank', domain:'paytmbank.com'},
+  {name:'Airtel Payments Bank', domain:'airtel.in'},
+  {name:'Jio Payments Bank', domain:'jiobank.in'}
+];
+const MONO_COLORS=['#1a3a5c','#5b2333','#14532d','#4a2c14','#312e81','#134e4a','#581c87','#7f1d1d','#374151','#713f12'];
+function bankInitials(name){
+  const words=String(name||'?').replace(/&/g,' ').split(/\s+/).filter(Boolean);
+  if(words.length<=1) return (words[0]||'?').slice(0,2).toUpperCase();
+  return (words[0][0]+words[1][0]).toUpperCase();
+}
+function monoColor(name){ let h=0; const s=String(name||''); for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return MONO_COLORS[h%MONO_COLORS.length]; }
+/* Bank logo from Clearbit; if it fails (offline, unknown domain) the img
+ * hides itself and the monogram tile next to it takes over — so the
+ * fallback works with no network at all. */
+function bankMarkHTML(name, domain, sm){
+  const tile='<span class="monogram'+(sm?' sm':'')+'" style="background:'+monoColor(name)+'" aria-hidden="true">'+esc(bankInitials(name))+'</span>';
+  if(!domain) return tile;
+  return '<img class="banklogo'+(sm?' sm':'')+'" src="https://logo.clearbit.com/'+domain+'?size=64" alt="" loading="lazy" '+
+    'onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\'">'+
+    '<span class="monogram'+(sm?' sm':'')+'" style="background:'+monoColor(name)+'; display:none" aria-hidden="true">'+esc(bankInitials(name))+'</span>';
+}
+function renderBankPicker(){
+  const el=$('#bankPicker'); if(!el) return;
+  const have=new Set(S.money.channels.map(c=>c.name.toLowerCase()));
+  let html='<button class="bankopt" onclick="addBankChannel(\'Cash\',null)">'+bankMarkHTML('Cash',null)+'<span>Cash'+(have.has('cash')?' <span class="tiny">· added</span>':'')+'</span></button>';
+  html+=BANKS.map(b=>'<button class="bankopt" onclick="addBankChannel(\''+esc(b.name).replace(/'/g,"\\'")+'\',\''+b.domain+'\')">'+bankMarkHTML(b.name,b.domain)+'<span>'+esc(b.name)+(have.has(b.name.toLowerCase())?' <span class="tiny">· added</span>':'')+'</span></button>').join('');
+  el.innerHTML=html;
+}
+function addBankChannel(name, domain){
+  if(S.money.channels.some(c=>c.name.toLowerCase()===String(name).toLowerCase())){ toast(name+' is already a channel'); return; }
+  S.money.channels.push({id:uid('ch'), name:name, bankDomain:domain||null});
+  save(); renderMoney(); toast('Channel added: '+name);
+}
+function deleteChannel(cid){
+  const c=S.money.channels.find(x=>x.id===cid); if(!c) return;
+  const n=S.money.entries.filter(e=>e.channelId===cid).length;
+  if(!confirm('Delete the channel "'+c.name+'"?'+(n? ' Its '+n+' entr'+(n===1?'y':'ies')+' will be deleted too.' : ' It has no entries.'))) return;
+  S.money.channels=S.money.channels.filter(x=>x.id!==cid);
+  S.money.entries=S.money.entries.filter(e=>e.channelId!==cid);
+  if(moneyChannelSel===cid) moneyChannelSel='all';
+  if(moneyEditId && !S.money.entries.some(e=>e.id===moneyEditId)) cancelMoneyEdit();
+  save(); renderMoney(); renderStats(); toast('Channel deleted');
+}
+
+let moneyChannelSel='all', moneyType='debit', moneyEditId=null;
 function channelBalance(cid){ return S.money.entries.filter(e=>e.channelId===cid).reduce((a,e)=>a+(e.type==='credit'?1:-1)*(+e.amount||0),0); }
 function totalBalance(){ return S.money.channels.reduce((a,c)=>a+channelBalance(c.id),0); }
 function setMoneyType(t){
@@ -1457,8 +1989,11 @@ function setMoneyType(t){
 function pickChannel(cid){ moneyChannelSel=cid; renderMoney(); }
 function moneyEntryRow(e){
   return '<div class="moneyrow"><span class="amt '+(e.type==='credit'?'cr':'db')+'">'+(e.type==='credit'?'+':'−')+esc(moneyFmt(e.amount).replace('₹','₹ '))+'</span>'+
-    '<span class="grow">'+esc(e.who||'—')+' <span class="tagchip">'+esc(e.tag)+'</span>'+(e.txn?'<br><span class="tiny">Txn '+esc(e.txn)+'</span>':'')+'<br><span class="tiny">'+esc(fmtDateLong(e.date))+'</span></span>'+
-    '<button class="logbtn" onclick="deleteMoney(\''+e.id+'\')">&#10005;</button></div>';
+    '<span class="grow">'+esc(e.who||'—')+' <span class="tagchip">'+esc(e.tag)+'</span>'+
+    (e.note?'<br><span class="mnote">&ldquo;'+esc(e.note)+'&rdquo;</span>':'')+
+    (e.txn?'<br><span class="tiny">Txn '+esc(e.txn)+'</span>':'')+'<br><span class="tiny">'+esc(fmtDateLong(e.date))+'</span></span>'+
+    '<button class="logbtn" onclick="editMoney(\''+e.id+'\')" aria-label="Edit entry">&#9998;</button>'+
+    '<button class="logbtn" onclick="deleteMoney(\''+e.id+'\')" aria-label="Delete entry">&#10005;</button></div>';
 }
 function renderMoney(){
   const fw=$('#floorWarn');
@@ -1470,37 +2005,87 @@ function renderMoney(){
     S.money.channels.map(c=>'<button class="chipbtn'+(moneyChannelSel===c.id?' on':'')+'" onclick="pickChannel(\''+c.id+'\')">'+esc(c.name)+' · '+esc(moneyFmt(channelBalance(c.id)))+'</button>').join('');
   const body=$('#channelBody');
   if(body){
-    const ids=moneyChannelSel==='all'? S.money.channels.map(c=>c.id) : [moneyChannelSel];
-    body.innerHTML=ids.map(cid=>{
-      const ch=S.money.channels.find(c=>c.id===cid); if(!ch) return '';
-      const es=S.money.entries.filter(e=>e.channelId===cid).slice().reverse();
-      const cr=es.filter(e=>e.type==='credit'), db=es.filter(e=>e.type==='debit');
-      return '<h3>'+esc(ch.name)+' · balance '+esc(moneyFmt(channelBalance(cid)))+'</h3>'+
-        '<div class="small" style="font-weight:700">Credit (money in)</div>'+(cr.length? cr.map(moneyEntryRow).join('') : '<p class="small">No credits yet.</p>')+
-        '<div class="small" style="font-weight:700; margin-top:10px">Debit (money out)</div>'+(db.length? db.map(moneyEntryRow).join('') : '<p class="small">No debits yet.</p>');
-    }).join('');
+    if(!S.money.channels.length){
+      body.innerHTML='<p class="small">No channels yet — add your bank, a payments app, or cash below, then entries will appear here.</p>';
+    }else{
+      const ids=moneyChannelSel==='all'? S.money.channels.map(c=>c.id) : [moneyChannelSel];
+      body.innerHTML=ids.map(cid=>{
+        const ch=S.money.channels.find(c=>c.id===cid); if(!ch) return '';
+        const es=S.money.entries.filter(e=>e.channelId===cid).slice().reverse();
+        const cr=es.filter(e=>e.type==='credit'), db=es.filter(e=>e.type==='debit');
+        return '<div class="row" style="margin-top:14px"><span style="display:flex">'+bankMarkHTML(ch.name, ch.bankDomain, true)+'</span>'+
+          '<h3 style="margin:0"><span data-channel-name="'+cid+'">'+esc(ch.name)+'</span></h3>'+pencilHTML("renameChannel('"+cid+"')")+
+          '<span class="chip right">'+esc(moneyFmt(channelBalance(cid)))+'</span>'+
+          '<button class="logbtn" onclick="deleteChannel(\''+cid+'\')" aria-label="Delete channel">&#10005;</button></div>'+
+          '<div class="small" style="font-weight:700; margin-top:8px">Credit (money in)</div>'+(cr.length? cr.map(moneyEntryRow).join('') : '<p class="small">No credits yet.</p>')+
+          '<div class="small" style="font-weight:700; margin-top:10px">Debit (money out)</div>'+(db.length? db.map(moneyEntryRow).join('') : '<p class="small">No debits yet.</p>');
+      }).join('');
+    }
   }
   const sel=$('#mChannel');
-  if(sel){ const cur=sel.value; sel.innerHTML=S.money.channels.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join(''); if(cur) sel.value=cur; }
+  if(sel){ const cur=sel.value; sel.innerHTML=S.money.channels.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join(''); if(cur && S.money.channels.some(c=>c.id===cur)) sel.value=cur; }
   const tag=$('#mTag');
   if(tag && !tag.options.length) tag.innerHTML='<option value="">Choose a category…</option>'+TAGS.map(t=>'<option value="'+t+'">'+t+'</option>').join('');
+  renderBankPicker();
   setMoneyType(moneyType);
 }
+function toggleMoneyNote(){
+  const w=$('#mNoteWrap'); if(!w) return;
+  const open=w.classList.toggle('hidden')===false;
+  const b=$('#mNoteBtn'); if(b) b.innerHTML=(open?'&#9662;':'&#9656;')+' Add a note';
+  if(open){ const n=$('#mNote'); if(n) n.focus(); }
+}
+function editMoney(id){
+  const e=S.money.entries.find(x=>x.id===id); if(!e) return;
+  moneyEditId=id;
+  const chSel=$('#mChannel'); if(chSel) chSel.value=e.channelId;
+  setMoneyType(e.type);
+  $('#mAmount').value=e.amount; $('#mWho').value=e.who||'';
+  const tg=$('#mTag'); if(tg) tg.value=e.tag||'';
+  $('#mTxn').value=e.txn||'';
+  $('#mNote').value=e.note||'';
+  if(e.note){ const w=$('#mNoteWrap'); if(w) w.classList.remove('hidden'); }
+  $('#mFormTitle').textContent='Edit entry';
+  $('#mSubmitBtn').textContent='Save changes';
+  $('#mCancelBtn').classList.remove('hidden');
+  const ft=$('#mFormTitle'); if(ft.scrollIntoView) ft.scrollIntoView({behavior:'smooth', block:'center'});
+}
+function cancelMoneyEdit(){
+  moneyEditId=null;
+  ['mAmount','mWho','mTxn','mNote'].forEach(i=>{ const el=document.getElementById(i); if(el) el.value=''; });
+  const ft=$('#mFormTitle'); if(ft) ft.textContent='Add an entry';
+  const sb=$('#mSubmitBtn'); if(sb) sb.textContent='Add entry';
+  const cb=$('#mCancelBtn'); if(cb) cb.classList.add('hidden');
+}
 function addMoney(){
+  const msg=$('#mMsg');
+  if(!S.money.channels.length){ msg.textContent='Add a channel first — pick your bank below.'; return; }
   const amt=parseFloat($('#mAmount').value);
   const tag=$('#mTag').value;
-  const msg=$('#mMsg');
   if(!(amt>0)){ msg.textContent='Enter an amount above zero.'; return; }
   if(!tag){ msg.textContent='Pick a category — every entry needs one.'; return; }
+  const note=$('#mNote').value.trim();
+  if(moneyEditId){
+    const e=S.money.entries.find(x=>x.id===moneyEditId);
+    if(e){ e.channelId=$('#mChannel').value; e.type=moneyType; e.amount=amt; e.who=$('#mWho').value.trim(); e.txn=$('#mTxn').value.trim(); e.tag=tag; e.note=note; }
+    cancelMoneyEdit(); msg.textContent='';
+    save(); renderMoney(); renderStats(); toast('Entry updated');
+    return;
+  }
   S.money.entries.push({id:uid('m'), date:todayKey(), channelId:$('#mChannel').value, type:moneyType,
-    amount:amt, who:$('#mWho').value.trim(), txn:$('#mTxn').value.trim(), tag:tag});
-  $('#mAmount').value=''; $('#mWho').value=''; $('#mTxn').value=''; msg.textContent='';
+    amount:amt, who:$('#mWho').value.trim(), txn:$('#mTxn').value.trim(), tag:tag, note:note});
+  $('#mAmount').value=''; $('#mWho').value=''; $('#mTxn').value=''; $('#mNote').value=''; msg.textContent='';
   save(); renderMoney(); renderStats(); toast('Entry added');
 }
-function deleteMoney(id){ S.money.entries=S.money.entries.filter(e=>e.id!==id); save(); renderMoney(); }
+function deleteMoney(id){
+  S.money.entries=S.money.entries.filter(e=>e.id!==id);
+  if(moneyEditId===id) cancelMoneyEdit();
+  save(); renderMoney();
+}
 function addChannel(){
   const v=$('#newChannel').value.trim(); if(!v) return;
-  S.money.channels.push({id:uid('ch'), name:v}); $('#newChannel').value='';
+  if(S.money.channels.some(c=>c.name.toLowerCase()===v.toLowerCase())){ toast('That channel already exists'); return; }
+  S.money.channels.push({id:uid('ch'), name:v, bankDomain:null}); $('#newChannel').value='';
   save(); renderMoney(); toast('Channel added');
 }
 
@@ -1510,7 +2095,7 @@ function renderFlaws(){
   const k=todayKey();
   el.innerHTML=S.flaws.map(f=>{
     const n=f.catches[k]||0;
-    return '<div class="hrow"><div class="grow"><span class="nm">'+esc(f.name)+'</span><div class="streak">Caught '+n+' time'+(n===1?'':'s')+' today · '+Object.values(f.catches).reduce((a,b)=>a+b,0)+' all time</div></div>'+
+    return '<div class="hrow"><div class="grow"><span class="nm" data-flaw-name="'+f.id+'">'+esc(f.name)+'</span>'+pencilHTML("renameFlaw('"+f.id+"')")+'<div class="streak">Caught '+n+' time'+(n===1?'':'s')+' today · '+Object.values(f.catches).reduce((a,b)=>a+b,0)+' all time</div></div>'+
       '<button class="logbtn" onclick="catchFlaw(\''+f.id+'\',-1)">−</button>'+
       '<button class="logbtn on" onclick="catchFlaw(\''+f.id+'\',1)">Caught it +1</button>'+
       '<button class="logbtn" onclick="deleteFlaw(\''+f.id+'\')">&#10005;</button></div>';
@@ -1527,14 +2112,25 @@ function deleteFlaw(id){ S.flaws=S.flaws.filter(f=>f.id!==id); save(); renderFla
 /* ================= roadmap ================= */
 function renderRoadmap(){
   const el=$('#roadmapList'); if(!el) return;
+  if(!S.roadmap.length){
+    el.innerHTML='<div class="card"><h3 style="margin-top:0">No roadmap yet</h3><p class="small">A roadmap is a few phases, each with milestones. Create your first phase:</p>'+
+      '<div class="row"><input class="grow" id="newPhase" placeholder="e.g. Phase 1 — Foundations"><button class="btn small" onclick="addPhase()">Add phase</button></div></div>';
+    return;
+  }
   el.innerHTML=S.roadmap.map(p=>{
     const done=p.milestones.filter(m=>m.done).length, tot=p.milestones.length;
     const pct=tot? Math.round(done/tot*100):0;
-    return '<div class="card"><div class="row"><h3 style="margin:0">'+esc(p.name)+'</h3><span class="chip right">'+done+'/'+tot+'</span></div>'+
+    return '<div class="card"><div class="row"><h3 style="margin:0"><span data-phase-name="'+p.id+'">'+esc(p.name)+'</span></h3>'+pencilHTML("renamePhase('"+p.id+"')")+'<span class="chip right">'+done+'/'+tot+'</span></div>'+
       '<div class="progress"><i style="width:'+pct+'%"></i></div>'+
-      p.milestones.map(m=>'<div class="hrow"><input type="checkbox" class="cb" '+(m.done?'checked':'')+' onchange="toggleMilestone(\''+p.id+'\',\''+m.id+'\')"><span class="grow"'+(m.done?' style="text-decoration:line-through; color:var(--muted)"':'')+'>'+esc(m.text)+'</span></div>').join('')+
+      p.milestones.map(m=>'<div class="hrow"><input type="checkbox" class="cb" '+(m.done?'checked':'')+' onchange="toggleMilestone(\''+p.id+'\',\''+m.id+'\')"><span class="grow" data-ms-text="'+m.id+'"'+(m.done?' style="text-decoration:line-through; color:var(--muted)"':'')+'>'+esc(m.text)+'</span>'+pencilHTML("renameMilestone('"+p.id+"','"+m.id+"')")+'</div>').join('')+
       '<div class="row" style="margin-top:10px"><input class="grow" id="ms-'+p.id+'" placeholder="Add a milestone"><button class="btn small ghost" onclick="addMilestone(\''+p.id+'\')">Add</button></div></div>';
-  }).join('');
+  }).join('')+
+  '<div class="card"><h3 style="margin-top:0">Add a phase</h3><div class="row"><input class="grow" id="newPhase" placeholder="Phase title"><button class="btn small" onclick="addPhase()">Add phase</button></div></div>';
+}
+function addPhase(){
+  const inp=$('#newPhase'); const v=inp&&inp.value.trim(); if(!v){ toast('Give the phase a title'); return; }
+  S.roadmap.push({id:uid('ph'), name:v, milestones:[]});
+  save(); renderRoadmap(); toast('Phase added');
 }
 function toggleMilestone(pid,mid){ const p=S.roadmap.find(x=>x.id===pid); if(!p) return; const m=p.milestones.find(x=>x.id===mid); if(m){ m.done=!m.done; save(); renderRoadmap(); } }
 function addMilestone(pid){
@@ -1548,12 +2144,12 @@ function renderTrips(){
   const el=$('#tripList'); if(!el) return;
   el.innerHTML=S.trips.map(t=>{
     const total=t.expenses.reduce((a,e)=>a+(+e.amount||0),0);
-    return '<div class="card"><div class="row"><h3 style="margin:0">'+esc(t.name)+'</h3><span class="chip right">'+esc(moneyFmt(total))+'</span></div>'+
+    return '<div class="card"><div class="row"><h3 style="margin:0"><span data-trip-name="'+t.id+'">'+esc(t.name)+'</span></h3>'+pencilHTML("renameTrip('"+t.id+"')")+'<span class="chip right">'+esc(moneyFmt(total))+'</span></div>'+
       (t.expenses.length? t.expenses.map(e=>'<div class="moneyrow"><span class="grow">'+esc(e.label)+'<br><span class="tiny">'+esc(fmtDateLong(e.date))+'</span></span><span class="amt db">'+esc(moneyFmt(e.amount))+'</span><button class="logbtn" onclick="deleteTripExpense(\''+t.id+'\',\''+e.id+'\')">&#10005;</button></div>').join('') : '<p class="small">No expenses yet.</p>')+
       '<div class="row" style="margin-top:10px"><input class="grow" id="te-label-'+t.id+'" placeholder="Expense label"><input type="number" id="te-amt-'+t.id+'" placeholder="₹" style="width:96px"><button class="btn small ghost" onclick="addTripExpense(\''+t.id+'\')">Add</button></div>'+
       '<label>Trip journal</label><textarea rows="3" onchange="setTripJournal(\''+t.id+'\',this.value)" placeholder="Notes, memories, what to remember…">'+esc(t.journal||'')+'</textarea>'+
       '<div class="row" style="margin-top:8px"><button class="btn small danger" onclick="deleteTrip(\''+t.id+'\')">Delete trip</button></div></div>';
-  }).join('') || '';
+  }).join('') || '<div class="card"><p class="small" style="margin:0">No trips yet — add your first trip below and track its expenses and journal here.</p></div>';
 }
 function addTrip(){ const v=$('#newTrip').value.trim(); if(!v) return; S.trips.push({id:uid('tr'), name:v, journal:'', expenses:[]}); $('#newTrip').value=''; save(); renderTrips(); }
 function deleteTrip(id){ if(!confirm('Delete this trip?')) return; S.trips=S.trips.filter(t=>t.id!==id); save(); renderTrips(); }
@@ -1589,21 +2185,29 @@ function renderProfile(){
   keys.forEach(key=>{ dayTasks(key).forEach(t=>{ given++; if(t.status==='done') done++; }); });
   const sc=$('#statCompletion'); if(sc) sc.textContent=given? Math.round(done/given*100)+'%' : '—';
   const scs=$('#statCompletionSub'); if(scs) scs.textContent=given? done+' of '+given+' blocks completed, all time.' : 'No blocks yet.';
-  // heatmap: 26 weeks, columns = weeks, rows = Mon..Sun
+  // heatmap: 26 weeks, columns = weeks, rows = Mon..Sun, month + weekday
+  // labels, green intensity from the shared dayCounts() (same data as Calendar)
   const heat=$('#heatmap');
   if(heat){
     const today=todayKey(); const dow=(parseKey(today).getDay()+6)%7;
     const lastMonday=addDays(today,-dow);
     const start=addDays(lastMonday,-25*7);
-    let html='';
+    let months='', prevMonth=-1;
+    for(let w=0;w<26;w++){
+      const monday=addDays(start, w*7); const md=parseKey(monday);
+      months+='<span>'+(md.getMonth()!==prevMonth? md.toLocaleDateString('en-IN',{month:'short'}) : '')+'</span>';
+      prevMonth=md.getMonth();
+    }
+    let cells='';
     for(let w=0;w<26;w++) for(let d=0;d<7;d++){
       const dk=addDays(start, w*7+d);
       const cc=dayCounts(dk); const g=cc.given, dn=cc.done;
       let bg='var(--heat0)';
-      if(g&&dn){ const r=dn/g; bg='rgba(29,122,61,'+(0.25+0.75*r).toFixed(2)+')'; }
-      html+='<i style="background:'+bg+'" title="'+dk+' · '+dn+'/'+g+' done — tap to open in Calendar" onclick="heatJump(\''+dk+'\')"></i>';
+      if(g>0 && dn>0){ const r=dn/g; bg= r>=1? '#1d7a3d' : (r>=0.5? '#57a773' : '#a8d5a2'); }
+      cells+='<i style="background:'+bg+'" title="'+dk+' · '+dn+'/'+g+' done — tap to open in Calendar" onclick="heatJump(\''+dk+'\')"></i>';
     }
-    heat.innerHTML=html;
+    heat.innerHTML='<div class="heatwrap"><div class="heatdays"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>'+
+      '<div class="heatcols"><div class="heatmonths">'+months+'</div><div class="heat">'+cells+'</div></div></div>';
   }
   const di=$('#dataInfo');
   if(di) di.textContent='Data on this device since '+fmtDateLong(S.created)+' · '+keys.length+' day record(s) · state version '+S.v+'.';
@@ -1639,10 +2243,11 @@ function renderSettings(){
     nc.innerHTML=TABS.map(t=>'<label class="navopt"><input type="checkbox" class="nb" '+(sel.indexOf(t.id)>-1?'checked':'')+(t.id==='today'?' disabled':'')+' onchange="toggleNavTab(\''+t.id+'\',this.checked)"><span class="ic">'+t.icon+'</span><span class="grow">'+t.label+'</span>'+(t.id==='today'?'<span class="tiny">always shown</span>':'')+'</label>').join('');
   }
   const el=$('#tplList');
-  if(el) el.innerHTML=S.template.map(t=>'<div class="hrow"><div class="grow"><b>'+esc(t.title)+'</b><div class="streak">'+esc(t.sub||'')+'</div></div>'+
+  if(el) el.innerHTML=S.template.length? S.template.map(t=>'<div class="hrow"><div class="grow"><b data-tpl="'+t.id+'-title">'+esc(t.title)+'</b>'+pencilHTML("editTplField('"+t.id+"','title')")+'<div class="streak"><span data-tpl="'+t.id+'-sub">'+esc(t.sub||'')+'</span>'+pencilHTML("editTplField('"+t.id+"','sub')")+'</div></div>'+
     '<input type="number" value="'+t.mins+'" min="1" style="width:70px" onchange="tplSet(\''+t.id+'\',\'mins\',this.value)" aria-label="Minutes">'+
     '<input type="time" value="'+t.start+'" onchange="tplSet(\''+t.id+'\',\'start\',this.value)" aria-label="Start time">'+
-    '<button class="logbtn" onclick="tplDel(\''+t.id+'\')">&#10005;</button></div>').join('');
+    '<button class="logbtn" onclick="tplDel(\''+t.id+'\')">&#10005;</button></div>').join('')
+    : '<p class="small">No blocks in your template yet — add your first block below and it will appear on Today every day.</p>';
 }
 function tplSet(id,field,val){
   const t=S.template.find(x=>x.id===id); if(!t) return;
@@ -1713,10 +2318,10 @@ function showTab(id){
   if(id==='today') renderToday();
   if(id==='calendar') renderCalendar();
   if(id==='habits') renderHabits();
-  if(id==='notes') renderNotes();
+  if(id==='notes') renderNotesView();
   if(id==='stats') renderStats();
   if(id==='clock') renderClockLists();
-  if(id==='muse'){ renderBriefing(); }
+  if(id==='muse'){ renderBriefing(); renderChat(); }
   if(id==='more') showMore(moreSel);
   window.scrollTo(0,0);
 }
@@ -1758,8 +2363,8 @@ function tickStrip(){
 function renderAll(){
   if(!S || S.v!==2){ const keepTok=(S&&S.agentToken)||null; S=defaultState(); if(keepTok) S.agentToken=keepTok; save(); }
   migrateState(); applyTextSize(); buildNav();
-  renderHeader(); renderToday(); renderCalendar(); renderHabits(); renderNotes();
-  renderStats(); renderClockLists(); renderBriefing(); renderMoney(); renderFlaws();
+  renderHeader(); renderToday(); renderCalendar(); renderHabits(); renderNotesView();
+  renderStats(); renderClockLists(); renderBriefing(); renderChat(); renderMoney(); renderFlaws();
   renderRoadmap(); renderTrips(); renderProfile(); renderSettings();
 }
 // close any check-in left open on a previous day (at that day's end)
@@ -1829,31 +2434,141 @@ setInterval(tickStrip,1000); tickStrip();
     if(token){ out.classList.add('hidden'); inn.classList.remove('hidden'); document.getElementById('bmUserEmail').textContent = email || ''; }
     else { inn.classList.add('hidden'); out.classList.remove('hidden'); }
     bmRenderAgent();
+    bmRenderIdentity();
   }
 
   function bmClearAuth(){
     token = null; email = null;
-    localStorage.removeItem('betterme_token'); localStorage.removeItem('betterme_email');
+    localStorage.removeItem('betterme_token'); localStorage.removeItem('betterme_email'); localStorage.removeItem('betterme_username');
     bmRenderAccount();
+  }
+
+  function bmSetSession(res){
+    token = res.token; email = res.email;
+    localStorage.setItem('betterme_token', token); localStorage.setItem('betterme_email', email);
+    if(res.username) localStorage.setItem('betterme_username', res.username);
+    else localStorage.removeItem('betterme_username');
+    bmRenderAccount(); bmPull();
   }
 
   function bmAuth(path){
     var em = document.getElementById('bmEmail').value.trim();
     var pw = document.getElementById('bmPass').value;
     var msg = document.getElementById('bmAuthMsg');
+    var isSignup = path.indexOf('signup') > -1;
+    var body = { email:em, password:pw };
+    if(isSignup){
+      body.username = (document.getElementById('bmUsername').value || '').trim().toLowerCase();
+      body.phone = (document.getElementById('bmPhone').value || '').trim();
+      if(!body.username){ msg.textContent = 'Pick a username — every account needs one, and it can never be changed.'; return; }
+      if(!body.phone){ msg.textContent = 'Add your phone number — it is bound to your account.'; return; }
+    }
     msg.textContent = 'Please wait\u2026';
-    fetch(path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ email:em, password:pw }) })
+    fetch(path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) })
       .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
       .then(function(res){
-        if(!res.ok) throw new Error(res.d.error || 'Something went wrong.');
-        token = res.d.token; email = res.d.email;
-        localStorage.setItem('betterme_token', token); localStorage.setItem('betterme_email', email);
+        if(!res.ok) throw new Error((res.d && (res.d.message || res.d.error)) || 'Something went wrong.');
+        bmSetSession(res.d);
         msg.textContent = '';
-        bmRenderAccount(); bmPull();
-        toast(path.indexOf('signup') > -1 ? 'Account created' : 'Logged in');
+        toast(isSignup ? 'Account created' : 'Logged in');
       })
       .catch(function(e){ msg.textContent = (e && e.message) ? e.message : 'Could not reach the server. The app still works offline.'; });
   }
+
+  /* ---- v2.4: live username availability (signup + Google claim forms) ---- */
+  var bmCheckTimers = {};
+  function bmCheckInto(inputId, hintId){
+    var inp = document.getElementById(inputId), hint = document.getElementById(hintId);
+    if(!inp || !hint) return;
+    var u = (inp.value || '').trim().toLowerCase();
+    clearTimeout(bmCheckTimers[inputId]);
+    if(!u){ hint.textContent = ''; return; }
+    if(!/^[a-z][a-z0-9_.]{2,19}$/.test(u)){ hint.textContent = '3–20 characters: lowercase letters, digits, _ or . — starting with a letter.'; return; }
+    hint.textContent = 'Checking\u2026';
+    bmCheckTimers[inputId] = setTimeout(function(){
+      fetch('/api/users/check?u=' + encodeURIComponent(u))
+        .then(function(r){ return r.json(); })
+        .then(function(d){ hint.textContent = d.available ? '\u2713 @' + u + ' is available' : 'That username is taken — try another.'; })
+        .catch(function(){ hint.textContent = ''; });
+    }, 350);
+  }
+  window.bmCheckUsername = function(){ bmCheckInto('bmUsername', 'bmUserHint'); };
+  window.bmCheckClaimUsername = function(){ bmCheckInto('bmClaimUsername', 'bmClaimHint'); };
+
+  /* ---- v2.4: finishing a first Google sign-in (username claim) ---- */
+  var bmSetupToken = null;
+  function bmShowClaim(setupToken){
+    bmSetupToken = setupToken;
+    var claim = document.getElementById('bmClaim');
+    if(claim) claim.classList.remove('hidden');
+    var msg = document.getElementById('bmAuthMsg');
+    if(msg) msg.textContent = 'Almost there — pick your username to finish.';
+  }
+  window.bmClaimUsername = function(){
+    var msg = document.getElementById('bmClaimMsg');
+    var username = (document.getElementById('bmClaimUsername').value || '').trim().toLowerCase();
+    var phone = (document.getElementById('bmClaimPhone').value || '').trim();
+    if(!bmSetupToken){ if(msg) msg.textContent = 'Sign in with Google again to restart this step.'; return; }
+    if(!username){ if(msg) msg.textContent = 'Pick a username first.'; return; }
+    if(!phone){ if(msg) msg.textContent = 'Add your phone number.'; return; }
+    if(msg) msg.textContent = 'Please wait\u2026';
+    fetch('/api/auth/claim-username', { method:'POST', headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify({ setupToken:bmSetupToken, username:username, phone:phone }) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(res){
+        if(!res.ok) throw new Error((res.d && (res.d.message || res.d.error)) || 'Could not finish sign-up.');
+        bmSetupToken = null;
+        var claim = document.getElementById('bmClaim'); if(claim) claim.classList.add('hidden');
+        var amsg = document.getElementById('bmAuthMsg'); if(amsg) amsg.textContent = '';
+        if(msg) msg.textContent = '';
+        bmSetSession(res.d);
+        toast('Account created — welcome');
+      })
+      .catch(function(e){ if(msg) msg.textContent = (e && e.message) ? e.message : 'Could not finish sign-up.'; });
+  };
+
+  /* ---- v2.4: @username line + Find people ---- */
+  function bmRenderIdentity(){
+    var line = document.getElementById('bmUsernameLine');
+    var card = document.getElementById('findPeopleCard');
+    if(!token){ if(line) line.classList.add('hidden'); if(card) card.classList.add('hidden'); return; }
+    if(card) card.classList.remove('hidden');
+    var cached = localStorage.getItem('betterme_username');
+    if(line && cached){ line.innerHTML = 'Username: <b>@' + cached + '</b> \u00B7 bound to your account \u2014 it can\u2019t be changed.'; line.classList.remove('hidden'); }
+    fetch('/api/me', { headers:headers() })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(me){
+        if(!me) return;
+        if(me.username) localStorage.setItem('betterme_username', me.username);
+        if(line){
+          if(me.username){ line.innerHTML = 'Username: <b>@' + me.username + '</b> \u00B7 bound to your account \u2014 it can\u2019t be changed.'; line.classList.remove('hidden'); }
+          else line.classList.add('hidden');
+        }
+      })
+      .catch(function(){ /* offline: cached username line already shown */ });
+  }
+
+  var bmFindTimer = null;
+  window.bmFindPeople = function(){
+    var inp = document.getElementById('bmFindQ'), box = document.getElementById('bmFindResults');
+    if(!inp || !box) return;
+    var q = (inp.value || '').trim().toLowerCase();
+    clearTimeout(bmFindTimer);
+    if(q.length < 2){ box.innerHTML = ''; return; }
+    bmFindTimer = setTimeout(function(){
+      fetch('/api/users/search?q=' + encodeURIComponent(q), { headers:headers() })
+        .then(function(r){ return r.ok ? r.json() : { results:[] }; })
+        .then(function(d){
+          var rows = (d.results || []).map(function(u){
+            var safeName = String(u.displayName || u.username).replace(/[&<>"']/g, '');
+            var safeUser = String(u.username || '').replace(/[&<>"']/g, '');
+            return '<div class="findrow"><span class="grow"><b>' + safeName + '</b></span><span class="small">@' + safeUser + '</span></div>';
+          }).join('');
+          box.innerHTML = rows || '<p class="small">Nobody matches that username yet.</p>';
+        })
+        .catch(function(){ box.innerHTML = '<p class="small">Search needs a connection.</p>'; });
+    }, 300);
+  };
 
   window.bmLogin = function(){ bmAuth('/api/auth/login'); };
   window.bmSignup = function(){ bmAuth('/api/auth/signup'); };
@@ -1914,11 +2629,14 @@ setInterval(tickStrip,1000); tickStrip();
     fetch('/api/auth/google', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ credential: resp.credential }) })
       .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
       .then(function(res){
-        if(!res.ok) throw new Error(res.d.error || 'Google sign-in failed.');
-        token = res.d.token; email = res.d.email;
-        localStorage.setItem('betterme_token', token); localStorage.setItem('betterme_email', email);
+        if(!res.ok) throw new Error((res.d && (res.d.message || res.d.error)) || 'Google sign-in failed.');
+        if(res.d.needsUsername){ // v2.4: first Google sign-in — claim a username first
+          if(msg) msg.textContent = '';
+          bmShowClaim(res.d.setupToken);
+          return;
+        }
+        bmSetSession(res.d);
         if(msg) msg.textContent = '';
-        bmRenderAccount(); bmPull();
         toast('Logged in with Google');
       })
       .catch(function(e){ if(msg) msg.textContent = (e && e.message) ? e.message : 'Google sign-in failed.'; });
