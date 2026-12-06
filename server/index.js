@@ -13,9 +13,14 @@
  *                      sign-in. If unset, Google sign-in is disabled (501).
  *   ANTHROPIC_API_KEY — (optional, v2.4) enables the Muse-tab chat at
  *                      POST /api/chat. If unset, that route returns 501.
- *   RESEND_API_KEY — (optional, v2.5) enables the one-time welcome email
- *                      sent when a new account is created. If unset, no
- *                      email is sent and signup behaves exactly as before.
+ *   RESEND_API_KEY — (optional) enables outgoing email via Resend: the
+ *                      welcome email (v2.5) and, since v2.7, the 6-digit
+ *                      verification code a new email/password signup must
+ *                      enter before the account activates. If unset,
+ *                      email verification is DISABLED and signup behaves
+ *                      exactly as before (immediate account + token), so
+ *                      the owner can never be locked out by an unfinished
+ *                      email setup.
  *   MAIL_FROM    — (optional, v2.5) From address for the welcome email;
  *                  defaults to 'BetterMe <welcome@yuvi31.in>'.
  *   OWNER_EMAIL  — (optional, v2.6) the owner's account email. Only that
@@ -232,46 +237,206 @@ function sendWelcomeEmail(user) {
   }
 }
 
+/* ---------------- Email verification (v2.7) ----------------
+ * New email/password signups must prove they own the address. Signup
+ * creates the account in a pending state (emailVerified:false) and mails
+ * a 6-digit code; POST /api/auth/verify activates the account. Only the
+ * SHA-256 hash of a code is ever stored, codes expire after 10 minutes,
+ * allow at most 5 attempts, and are single-use. POST /api/auth/resend
+ * issues a fresh code (invalidating the old one), at most once a minute.
+ *
+ * The whole feature is gated on RESEND_API_KEY: with no mail provider
+ * configured nobody could receive a code, so verification turns OFF and
+ * signup stays immediate (EMAIL_VERIFICATION below) — the owner can
+ * never be locked out by an unfinished email setup. /api/config reports
+ * which mode the server is in. Accounts created before v2.7 have no
+ * emailVerified field and are treated as verified (see isVerified), so
+ * the upgrade locks nobody out. Google sign-ins skip the code entirely:
+ * Google already verified the address. */
+
+const EMAIL_VERIFICATION = !!RESEND_API_KEY;
+const VERIFY_TTL_MS = 10 * 60 * 1000;
+const VERIFY_MAX_ATTEMPTS = 5;
+const VERIFY_RESEND_WAIT_MS = 60 * 1000;
+
+function isVerified(user) {
+  return !user || user.emailVerified !== false; // absent field (pre-v2.7) = verified
+}
+
+function hashVerifyCode(code) {
+  return crypto.createHash('sha256').update(String(code)).digest('hex');
+}
+
+// Stores a fresh code's hash on the user doc (invalidating any previous
+// code and resetting the attempt counter) and returns the plaintext code
+// so the caller can email it. The plaintext is never stored.
+async function issueVerifyCode(db, userId) {
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  const now = new Date();
+  await db.collection('users').updateOne(
+    { _id: userId },
+    {
+      $set: {
+        verifyCodeHash: hashVerifyCode(code),
+        verifyExpires: new Date(now.getTime() + VERIFY_TTL_MS),
+        verifyAttempts: 0,
+        verifyLastSentAt: now,
+      },
+    }
+  );
+  return code;
+}
+
+function sendVerificationEmail(email, code) {
+  if (!RESEND_API_KEY) return; // not configured: skip silently
+  try {
+    if (!email) return;
+    const subject = 'Your BetterMe verification code';
+    const text =
+      'Your BetterMe verification code is ' + code + '\n\n' +
+      'Enter it in the app to finish creating your account. It expires in 10 minutes.\n' +
+      'If you did not try to sign up for BetterMe, you can safely ignore this email.\n\n' +
+      '— BetterMe\n';
+    const html =
+      '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#232320;line-height:1.6">' +
+      '<h1 style="font-size:22px;margin:0 0 12px">Your BetterMe verification code</h1>' +
+      '<p style="margin:0 0 16px">Enter this code in the app to finish creating your account. It expires in 10 minutes.</p>' +
+      '<p style="font-size:30px;font-weight:bold;letter-spacing:8px;margin:0 0 20px">' + code + '</p>' +
+      '<p style="margin:0;color:#676761">If you did not try to sign up for BetterMe, you can safely ignore this email.</p>' +
+      '</div>';
+    fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: MAIL_FROM, to: email, subject, html, text }),
+    }).catch(() => { /* fire-and-forget: the user can always request a fresh code */ });
+  } catch (err) {
+    /* never let email trouble break signup */
+  }
+}
+
+// Short-lived token that authorises exactly one thing: the username
+// claim step for this email. Issued by Google sign-in (carries the
+// Google subject), by email verification, and by v2.7 signups/logins
+// that still owe a username (via:'email').
+function signSetupToken(email, googleSub) {
+  const claims = { purpose: 'claim-username', email };
+  if (googleSub) claims.googleSub = googleSub;
+  else claims.via = 'email';
+  return jwt.sign(claims, JWT_SECRET, { expiresIn: '15m' });
+}
+
 /* ---------------- Auth ---------------- */
 
+/* v2.7: signup is step 1 of 2 — email + password ONLY. The username and
+ * (optional) phone are collected later, in the claim step, once the
+ * email is proven. With verification on, the account starts pending and
+ * NO session token is issued until POST /api/auth/verify succeeds. */
 app.post('/api/auth/signup', withDb, async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const password = String(req.body.password || '');
-  const username = cleanUsername(req.body.username);
-  const phone = cleanPhone(req.body.phone);
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
   if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
-  if (!validUsername(username)) {
-    return res.status(400).json({ error: 'invalid_username', message: 'Username must be 3–20 characters: lowercase letters, digits, underscore or dot, starting with a letter.' });
-  }
-  if (!validPhone(phone)) {
-    return res.status(400).json({ error: 'invalid_phone', message: 'Enter a valid phone number (10–15 digits).' });
-  }
   try {
     const existing = await req.db.collection('users').findOne({ email });
     if (existing) return res.status(409).json({ error: 'An account with this email already exists. Log in instead.' });
-    if (await usernameTaken(req.db, username)) {
-      return res.status(409).json({ error: 'username_taken', message: 'That username is taken. Try another.' });
-    }
     const user = {
       email,
-      username,
-      phone,
       passHash: await hashPassword(password),
+      emailVerified: !EMAIL_VERIFICATION, // pending until the code is entered (when verification is on)
       plan: 'free',          // subscription status lives here (free / pro)
       settings: {},          // account-level settings live here
       createdAt: new Date(),
     };
     const result = await req.db.collection('users').insertOne(user);
     user._id = result.insertedId;
-    sendWelcomeEmail(user); // v2.5: one-time greeting for a brand-new account (fire-and-forget)
-    res.status(201).json({ token: signToken(user), email: user.email, username: user.username, phone: user.phone, plan: user.plan });
+    if (EMAIL_VERIFICATION) {
+      const code = await issueVerifyCode(req.db, user._id);
+      sendVerificationEmail(email, code);
+      return res.status(201).json({ needsVerification: true, email });
+    }
+    // Verification off (no mail provider configured): the account is
+    // active immediately, exactly as before v2.7 — but it still owes a
+    // username, so the claim step comes next for the client.
+    res.status(201).json({
+      token: signToken(user),
+      needsUsername: true,
+      setupToken: signSetupToken(email, null),
+      email: user.email, username: null, phone: null, plan: user.plan,
+    });
   } catch (err) {
     const dup = dupKeyField(err);
-    if (dup === 'username') return res.status(409).json({ error: 'username_taken', message: 'That username is taken. Try another.' });
     if (dup === 'email') return res.status(409).json({ error: 'An account with this email already exists. Log in instead.' });
     console.error('[betterme] signup failed:', err.message);
     res.status(500).json({ error: 'Signup failed. Try again.' });
+  }
+});
+
+/* v2.7: step 2 of signup — prove the email with the 6-digit code.
+ * Success clears the code (single-use) and either returns the session
+ * (account already has a username) or hands back a setup token for the
+ * claim step. All failures are plain-language 400s. */
+app.post('/api/auth/verify', withDb, async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const code = String(req.body.code || '').trim();
+  try {
+    const users = req.db.collection('users');
+    const user = await users.findOne({ email });
+    if (!user || isVerified(user) || !user.verifyCodeHash) {
+      return res.status(400).json({ error: 'That code is not valid anymore. Request a new code and try again.' });
+    }
+    if (!user.verifyExpires || new Date(user.verifyExpires).getTime() < Date.now()) {
+      await users.updateOne({ _id: user._id }, { $unset: { verifyCodeHash: '', verifyExpires: '', verifyAttempts: '' } });
+      return res.status(400).json({ error: 'That code has expired. Request a new one.' });
+    }
+    const given = Buffer.from(hashVerifyCode(code), 'hex');
+    const stored = Buffer.from(String(user.verifyCodeHash), 'hex');
+    const match = given.length === stored.length && crypto.timingSafeEqual(given, stored);
+    if (!match) {
+      const attempts = (user.verifyAttempts || 0) + 1;
+      if (attempts >= VERIFY_MAX_ATTEMPTS) {
+        // Too many wrong tries: the code is cancelled, a fresh one is needed.
+        await users.updateOne({ _id: user._id }, { $unset: { verifyCodeHash: '', verifyExpires: '', verifyAttempts: '' } });
+        return res.status(400).json({ error: 'Too many wrong tries — that code is now cancelled. Request a new code.' });
+      }
+      await users.updateOne({ _id: user._id }, { $set: { verifyAttempts: attempts } });
+      return res.status(400).json({ error: "That code isn't right. Check it and try again." });
+    }
+    await users.updateOne({ _id: user._id }, {
+      $set: { emailVerified: true },
+      $unset: { verifyCodeHash: '', verifyExpires: '', verifyAttempts: '' },
+    });
+    user.emailVerified = true;
+    if (!user.username) {
+      return res.json({ needsUsername: true, setupToken: signSetupToken(email, null), email });
+    }
+    res.json({ token: signToken(user), email: user.email, username: user.username, phone: user.phone || null, plan: user.plan || 'free' });
+  } catch (err) {
+    console.error('[betterme] verify failed:', err.message);
+    res.status(500).json({ error: 'Verification failed. Try again.' });
+  }
+});
+
+/* v2.7: send a fresh verification code. Issuing one invalidates the
+ * previous code and resets the attempt counter; at most one send per
+ * account per minute. The answer is the same calm 200 whether or not
+ * the account exists, so the route can't be used to enumerate emails. */
+app.post('/api/auth/resend', withDb, async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  if (!EMAIL_VERIFICATION) return res.status(400).json({ error: 'Email verification is not switched on for this app.' });
+  try {
+    const user = await req.db.collection('users').findOne({ email });
+    if (!user || isVerified(user)) return res.json({ ok: true });
+    const last = user.verifyLastSentAt ? new Date(user.verifyLastSentAt).getTime() : 0;
+    const waitMs = last + VERIFY_RESEND_WAIT_MS - Date.now();
+    if (waitMs > 0) {
+      return res.status(429).json({ error: 'A code was just sent. Wait a few seconds, then try again.', retryAfter: Math.ceil(waitMs / 1000) });
+    }
+    const code = await issueVerifyCode(req.db, user._id);
+    sendVerificationEmail(email, code);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('[betterme] resend failed:', err.message);
+    res.status(500).json({ error: 'Could not send a new code. Try again.' });
   }
 });
 
@@ -283,6 +448,18 @@ app.post('/api/auth/login', withDb, async (req, res) => {
     if (!user || !user.passHash || !(await verifyPassword(password, user.passHash))) {
       return res.status(401).json({ error: 'Wrong email or password.' });
     }
+    if (!isVerified(user)) {
+      // v2.7: the account exists but its email was never confirmed. The
+      // client answers by showing the code screen (with a resend option).
+      return res.status(403).json({ error: 'email_not_verified', email: user.email });
+    }
+    if (!user.username && user.emailVerified !== undefined) {
+      // A v2.7 account that never finished the claim step (tab closed
+      // mid-signup): send it back to claim rather than into a half-made
+      // account. Pre-v2.7 accounts without a username are grandfathered
+      // and log in exactly as before (username: null below).
+      return res.json({ needsUsername: true, setupToken: signSetupToken(email, null), email: user.email });
+    }
     res.json({ token: signToken(user), email: user.email, username: user.username || null, phone: user.phone || null, plan: user.plan || 'free' });
   } catch (err) {
     console.error('[betterme] login failed:', err.message);
@@ -293,7 +470,7 @@ app.post('/api/auth/login', withDb, async (req, res) => {
 app.get('/api/me', withDb, requireAuth, async (req, res) => {
   const user = await req.db.collection('users').findOne(
     { _id: new ObjectId(req.user.id) },
-    { projection: { passHash: 0, agentTokenHash: 0 } }
+    { projection: { passHash: 0, agentTokenHash: 0, verifyCodeHash: 0, verifyExpires: 0, verifyAttempts: 0, verifyLastSentAt: 0 } }
   );
   if (!user) return res.status(404).json({ error: 'Account not found.' });
   res.json({
@@ -423,7 +600,7 @@ app.put('/api/state', withDb, requireAuth, async (req, res) => {
 app.get('/api/export', withDb, requireAuth, async (req, res) => {
   const user = await req.db.collection('users').findOne(
     { _id: new ObjectId(req.user.id) },
-    { projection: { passHash: 0, agentTokenHash: 0 } }
+    { projection: { passHash: 0, agentTokenHash: 0, verifyCodeHash: 0, verifyExpires: 0, verifyAttempts: 0, verifyLastSentAt: 0 } }
   );
   const doc = await req.db.collection('states').findOne({ _id: req.user.id });
   const payload = {
@@ -455,7 +632,10 @@ app.delete('/api/account', withDb, requireAuth, async (req, res) => {
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 
 app.get('/api/config', (req, res) => {
-  res.json({ googleClientId: GOOGLE_CLIENT_ID || null });
+  // v2.7: emailVerification tells the client whether signup runs the
+  // 6-digit code flow (it mirrors EMAIL_VERIFICATION — on exactly when a
+  // mail provider is configured).
+  res.json({ googleClientId: GOOGLE_CLIENT_ID || null, emailVerification: EMAIL_VERIFICATION });
 });
 
 /* ---------------- Google sign-in (v2.1) ----------------
@@ -537,19 +717,18 @@ app.post('/api/auth/google', googleConfigured, withDb, async (req, res) => {
     const email = String(claims.email).trim().toLowerCase();
     let user = await req.db.collection('users').findOne({ email });
     if (user && !user.googleSub) {
-      await req.db.collection('users').updateOne({ _id: user._id }, { $set: { googleSub: claims.sub } });
+      // Linking Google to an existing account also verifies its email:
+      // Google has already proven the address belongs to this person.
+      await req.db.collection('users').updateOne({ _id: user._id }, { $set: { googleSub: claims.sub, emailVerified: true } });
       user.googleSub = claims.sub;
+      user.emailVerified = true;
     }
     if (!user || !user.username) {
       // v2.4: a Google account is only complete once it has a username.
       // Hand back a short-lived setup token; /api/auth/claim-username
       // finishes the job. No account document is created before that.
-      const setupToken = jwt.sign(
-        { purpose: 'claim-username', email, googleSub: claims.sub },
-        JWT_SECRET,
-        { expiresIn: '15m' }
-      );
-      return res.json({ needsUsername: true, setupToken, email });
+      // No verification code either — Google already verified the email.
+      return res.json({ needsUsername: true, setupToken: signSetupToken(email, claims.sub), email });
     }
     res.json({ token: signToken(user), email: user.email, username: user.username, phone: user.phone || null, plan: user.plan || 'free' });
   } catch (err) {
@@ -558,9 +737,13 @@ app.post('/api/auth/google', googleConfigured, withDb, async (req, res) => {
   }
 });
 
-/* Completes a first Google sign-in: binds an immutable username + phone to
- * the Google identity proven by the setup token. Creates the account if it
- * doesn't exist yet, or claims the username for a legacy Google account. */
+/* Completes account creation: binds an immutable username (and an
+ * optional phone) to the identity proven by a setup token. The token
+ * comes from a first Google sign-in (carries the Google subject), from
+ * email verification (v2.7), or from a v2.7 signup/login that still owes
+ * a username. Creates the account if it doesn't exist yet (Google), or
+ * claims the username for an account that does (email flow, legacy
+ * Google accounts). */
 app.post('/api/auth/claim-username', withDb, async (req, res) => {
   const setupToken = String((req.body && req.body.setupToken) || '');
   const username = cleanUsername(req.body && req.body.username);
@@ -568,15 +751,16 @@ app.post('/api/auth/claim-username', withDb, async (req, res) => {
   let claims;
   try {
     claims = jwt.verify(setupToken, JWT_SECRET);
-    if (claims.purpose !== 'claim-username' || !claims.email || !claims.googleSub) throw new Error('bad setup token');
+    if (claims.purpose !== 'claim-username' || !claims.email || (!claims.googleSub && claims.via !== 'email')) throw new Error('bad setup token');
   } catch (err) {
-    return res.status(401).json({ error: 'setup_expired', message: 'That setup link expired. Sign in with Google again.' });
+    return res.status(401).json({ error: 'setup_expired', message: 'That setup step expired. Sign in again to restart it.' });
   }
   if (!validUsername(username)) {
     return res.status(400).json({ error: 'invalid_username', message: 'Username must be 3–20 characters: lowercase letters, digits, underscore or dot, starting with a letter.' });
   }
-  if (!validPhone(phone)) {
-    return res.status(400).json({ error: 'invalid_phone', message: 'Enter a valid phone number (10–15 digits).' });
+  // v2.7: phone is OPTIONAL now — validated only when actually provided.
+  if (phone && !validPhone(phone)) {
+    return res.status(400).json({ error: 'invalid_phone', message: 'That phone number doesn\'t look right — check it, or leave the field empty.' });
   }
   try {
     const email = String(claims.email).trim().toLowerCase();
@@ -592,9 +776,10 @@ app.post('/api/auth/claim-username', withDb, async (req, res) => {
       user = {
         email,
         username,
-        phone,
+        phone: phone || null,
         passHash: null,               // Google-only account; password login stays disabled until a password exists
         googleSub: claims.googleSub,
+        emailVerified: true,          // Google verified the address (email-flow tokens never reach this branch)
         plan: 'free',
         settings: {},
         createdAt: new Date(),
@@ -602,14 +787,14 @@ app.post('/api/auth/claim-username', withDb, async (req, res) => {
       const result = await req.db.collection('users').insertOne(user);
       user._id = result.insertedId;
     } else {
-      // Legacy Google account without a username: set it exactly once.
-      await req.db.collection('users').updateOne(
-        { _id: user._id },
-        { $set: { username, phone, googleSub: claims.googleSub } }
-      );
-      user.username = username; user.phone = phone;
+      // Account exists without a username (verified email signup, or a
+      // legacy Google account): set it exactly once.
+      const set = { username, phone: phone || null, emailVerified: true };
+      if (claims.googleSub) set.googleSub = claims.googleSub;
+      await req.db.collection('users').updateOne({ _id: user._id }, { $set: set });
+      user.username = username; user.phone = set.phone; user.emailVerified = true;
     }
-    sendWelcomeEmail(user); // v2.5: claim completed a first sign-in — greet once (fire-and-forget)
+    sendWelcomeEmail(user); // v2.5: claim completed account creation — greet once (fire-and-forget)
     res.status(201).json({ token: signToken(user), email: user.email, username: user.username, phone: user.phone, plan: user.plan || 'free' });
   } catch (err) {
     const dup = dupKeyField(err);
