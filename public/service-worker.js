@@ -1,12 +1,12 @@
 /* BetterMe v2 service worker — cache-first for the app shell so it works
  * offline. API calls (/api/...) are NEVER intercepted or cached: sync data
  * must always go to the network (the app falls back to localStorage itself).
- * v2.4.4: install tolerates a missing asset (one 404 no longer fails the
- * whole install), and /assets/ requests are network-first — a 404 is
+ * v2.4.5: install tolerates a missing asset (one 404 no longer fails the
+ * whole install), and the three image files (logo.png, about-photo.jpg, support-qr.png) are network-first — a 404 is
  * passed straight through (never cached, never answered with index.html),
  * so the page's own onerror fallbacks decide what the user sees. */
-const CACHE = 'betterme-v2.4.4';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './assets/logo.png', './assets/about-photo.jpg', './assets/support-qr.png'];
+const CACHE = 'betterme-v2.6';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './logo.png', './about-photo.jpg', './support-qr.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -28,7 +28,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.pathname.startsWith('/api/')) return; // let the network handle it
   if (url.pathname.startsWith('/mcp')) return; // MCP agent calls: never cached either
-  if (url.pathname.includes('/assets/')) {
+  if (/\/(logo\.png|about-photo\.jpg|support-qr\.png)$/.test(url.pathname)) {
     // Images: network-first. Only good responses are cached; a 404 goes
     // back to the page untouched so its onerror fallback can run.
     e.respondWith(

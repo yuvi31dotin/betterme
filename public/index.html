@@ -7,7 +7,7 @@
 <meta name="description" content="BetterMe — a personal Life OS. Habits, daily tasks, time tracking, money and a 2-year roadmap. Free, private, offline-first.">
 <title>BetterMe — Life OS</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="assets/logo.png" type="image/png">
+<link rel="icon" href="logo.png" type="image/png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <script>
 /* v2.4.4: image fallbacks — a missing asset must never render as a broken
@@ -16,7 +16,11 @@
 window.__logoFB='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 96 96\'><rect x=\'3\' y=\'3\' width=\'90\' height=\'90\' rx=\'23\' fill=\'%23141417\'/><path d=\'M24 51 L40 66 L67 35\' fill=\'none\' stroke=\'%23ffffff\' stroke-width=\'9.5\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/><path d=\'M67 35 C66 24.5 72.5 16.5 84 15.5 C85 26.5 78.5 34 67 35 Z\' fill=\'%23ffffff\'/></svg>';
 window.__imgLogoErr=function(img){ img.onerror=null; img.src=window.__logoFB; };
 window.__imgHideErr=function(img){ img.onerror=null; img.style.display='none'; };
-(function(){ var i=new Image(); i.onerror=function(){ var l=document.querySelector('link[rel="icon"]'); if(l) l.href=window.__logoFB; }; i.src='assets/logo.png'; })();
+(function(){ var i=new Image(); i.onerror=function(){ var l=document.querySelector('link[rel="icon"]'); if(l) l.href=window.__logoFB; }; i.src='logo.png'; })();
+/* v2.6: login gate, decided before first paint — with no stored session
+ * token the app shell never renders; only the sign-in screen shows. A
+ * stored token (even offline) skips the gate with the cached state. */
+try{ if(!localStorage.getItem('betterme_token')) document.documentElement.classList.add('bm-gated'); }catch(e){}
 </script>
 <link rel="apple-touch-icon" href="icons/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -290,6 +294,18 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
 .bblock .bt{font-weight:700; font-size:14px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .bblock .bb{padding:9px 11px; font-size:13.5px; line-height:1.45; white-space:pre-wrap; word-break:break-word}
 .bblock .bx{appearance:none; border:0; background:transparent; color:#8a8a84; cursor:pointer; font-size:13px; padding:2px 4px; flex:none}
+/* ===== v2.6: board arrows ===== */
+#boardArrows{position:absolute; left:0; top:0; z-index:0; pointer-events:none}
+.bblock{z-index:1}
+.barrow-path{fill:none; stroke:var(--muted); stroke-width:2.5}
+.barrow-hit{fill:none; stroke:rgba(0,0,0,0); stroke-width:18; pointer-events:stroke; cursor:pointer}
+.barrow-mk{fill:var(--muted)}
+.barrow-handle{fill:var(--green); stroke:#fff; stroke-width:1.5; pointer-events:all; cursor:grab; touch-action:none}
+.board.connecting .bblock{outline:2px dashed rgba(140,140,140,.65); outline-offset:2px}
+.board.connecting .bb{cursor:pointer}
+.bblock.conn-src{outline:3px solid var(--green) !important; outline-offset:2px}
+.arrowpop{position:fixed; z-index:70; width:238px; background:var(--card-solid); color:var(--text); border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 32px rgba(0,0,0,.35); padding:12px}
+.notecaret{flex:none; min-width:22px; text-align:center}
 .cmptable{width:100%; border-collapse:collapse; font-size:14px}
 .cmptable th,.cmptable td{padding:8px 6px; border-bottom:1px solid var(--line); text-align:right}
 .cmptable th:first-child,.cmptable td:first-child{text-align:left}
@@ -345,6 +361,38 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
   .sheet{border-radius:22px}
 }
 .sheethead{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px}
+/* ===== v2.5: welcome greeting (once per account, right after sign-up) ===== */
+.welcomewrap{position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(8,8,8,.5); backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px)}
+.welcome{background:var(--card-solid); border:1px solid var(--line); border-radius:24px; padding:28px 24px; width:100%; max-width:430px; max-height:92vh; overflow-y:auto; text-align:center; box-shadow:var(--shadow); animation:sheetup .25s cubic-bezier(.22,.9,.3,1)}
+.welcome .wlogo{width:72px; height:72px; border-radius:18px}
+.welcome .wmsg{margin:10px 0 0; line-height:1.55}
+.welcome .wdevrow{display:flex; align-items:center; justify-content:center; gap:11px; margin:16px 0 2px}
+.welcome .wdev{width:52px; height:52px; border-radius:50%; object-fit:cover; border:2px solid var(--line)}
+/* ===== v2.6: Pomodoro ===== */
+.pomowrap{position:relative; width:200px; height:200px; margin:6px auto 0}
+.pomoring{display:block; transform:rotate(-90deg)}
+.pomoring circle{fill:none; stroke-width:11; stroke-linecap:round}
+.pomo-track{stroke:var(--line)}
+.pomo-fg{stroke:var(--green); stroke-dasharray:527.8; stroke-dashoffset:0; transition:stroke-dashoffset .25s linear, stroke .6s ease}
+.pomo-fg.short{stroke:#5aa9e6}
+.pomo-fg.long{stroke:#9a8ae0}
+.pomowrap.running .pomoring{animation:pomopulse 2.6s ease-in-out infinite}
+@keyframes pomopulse{0%,100%{filter:drop-shadow(0 0 2px rgba(110,220,150,.25))}50%{filter:drop-shadow(0 0 13px rgba(110,220,150,.5))}}
+.pomowrap.flash .pomoring{animation:pomoflash .85s ease}
+@keyframes pomoflash{0%{filter:brightness(1)}30%{filter:brightness(1.7) drop-shadow(0 0 16px rgba(255,255,255,.55))}100%{filter:brightness(1)}}
+.pomocenter{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; pointer-events:none}
+.pomotime{font-size:37px; font-weight:800; letter-spacing:-.01em; font-variant-numeric:tabular-nums}
+.pomodots{display:flex; gap:7px; margin-top:7px}
+.pomodots i{display:block; width:9px; height:9px; border-radius:50%; background:var(--line)}
+.pomodots i.on{background:var(--green)}
+.pomodots i.now{background:var(--amber); animation:pomopulse 2.6s ease-in-out infinite}
+.pomodurs{display:flex; justify-content:center; gap:16px; flex-wrap:wrap; margin-top:12px}
+.pomoedit{appearance:none; background:none; border:none; border-bottom:1px dashed var(--muted); color:var(--text); font:inherit; font-weight:700; padding:0 1px; cursor:pointer}
+.pomonum{width:58px; text-align:center}
+/* ===== v2.6: login gate (app shell hidden until sign-in) ===== */
+html.bm-gated header.topbar, html.bm-gated main, html.bm-gated nav.pill, html.bm-gated footer, html.bm-gated #drawer, html.bm-gated #drawerBackdrop{display:none !important}
+.gatewrap{position:fixed; inset:0; z-index:75; overflow-y:auto; background:var(--bg); display:flex; padding:22px 14px}
+.gateinner{width:100%; max-width:460px; margin:auto}
 .daypick{display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line); border-radius:999px; padding:5px 10px; font-size:13px; font-weight:600; cursor:pointer}
 .daypick input{margin:0}
 
@@ -377,7 +425,7 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
 <header class="topbar">
   <div class="hrow2">
     <button class="hambtn" onclick="openDrawer()" aria-label="Open menu">&#9776;</button>
-    <img class="logoimg" src="assets/logo.png" alt="BetterMe logo" onerror="__imgLogoErr(this)">
+    <img class="logoimg" src="logo.png" alt="BetterMe logo" onerror="__imgLogoErr(this)">
     <div class="grow">
       <h1>BetterMe</h1>
       <div class="sub" id="headSub">Life OS</div>
@@ -386,7 +434,7 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
 </header>
 <div class="backdrop hidden" id="drawerBackdrop" onclick="closeDrawer()"></div>
 <aside class="drawer" id="drawer" aria-hidden="true">
-  <div class="drawerhead"><img class="logoimg" src="assets/logo.png" alt="" onerror="__imgLogoErr(this)"><b>BetterMe</b><button class="hambtn x" onclick="closeDrawer()" aria-label="Close menu">&#10005;</button></div>
+  <div class="drawerhead"><img class="logoimg" src="logo.png" alt="" onerror="__imgLogoErr(this)"><b>BetterMe</b><button class="hambtn x" onclick="closeDrawer()" aria-label="Close menu">&#10005;</button></div>
   <nav id="drawerList"></nav>
 </aside>
 <main>
@@ -533,6 +581,10 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
     <div id="notesTreeWrap">
       <div class="card">
         <input id="noteSearch" placeholder="Search notes&hellip;" oninput="renderNotes()">
+        <div class="row tight" style="margin-top:8px">
+          <button class="btn small ghost" onclick="expandAllNotes()">Expand all</button>
+          <button class="btn small ghost" onclick="collapseAllNotes()">Collapse all</button>
+        </div>
         <div id="noteTree" style="margin-top:8px"></div>
       </div>
       <div class="card">
@@ -544,9 +596,21 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
     </div>
     <div id="notesBoardWrap" class="hidden">
       <div class="card">
-        <div class="row"><h3 style="margin:0">Board</h3><span class="small right">Drag blocks by their header. Click a block to edit it.</span></div>
-        <div class="row" style="margin:10px 0"><button class="btn small" onclick="addBoardBlock()">+ Add block</button></div>
+        <div class="row"><h3 style="margin:0">Board</h3><span class="small right" id="boardHint">Drag blocks by their header. Click a block to edit it.</span></div>
+        <div class="row" style="margin:10px 0"><button class="btn small" onclick="addBoardBlock()">+ Add block</button><button class="btn small ghost" id="boardConnectBtn" onclick="toggleBoardConnect()">&#8596; Connect</button></div>
         <div class="boardwrap" id="boardScroll"><div class="board" id="boardCanvas"></div></div>
+      </div>
+    </div>
+    <div id="boardArrowPop" class="arrowpop hidden">
+      <div class="small" style="font-weight:700; margin-bottom:7px">Arrow ends</div>
+      <div class="row tight">
+        <button class="chipbtn" data-heads="end" onclick="setArrowHeads('end')">End &#8594;</button>
+        <button class="chipbtn" data-heads="both" onclick="setArrowHeads('both')">&#8596; Both</button>
+        <button class="chipbtn" data-heads="none" onclick="setArrowHeads('none')">None</button>
+      </div>
+      <div class="row tight" style="margin-top:9px">
+        <button class="btn small ghost" onclick="deleteArrow()">Delete arrow</button>
+        <button class="btn small ghost" onclick="closeArrowPop()">Close</button>
       </div>
     </div>
     <input type="file" id="notePhotoFile" accept="image/*" class="hidden" onchange="onNotePhoto(event)">
@@ -559,7 +623,7 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
       <div class="donuts">
         <figure style="margin:0"><div id="donutTasks"></div><figcaption>Task completion (all time)</figcaption><div class="legend" id="legendTasks"></div></figure>
         <figure style="margin:0"><div id="donutActs"></div><figcaption>Time tracked, by activity</figcaption><div class="legend" id="legendActs"></div></figure>
-        <figure style="margin:0"><div id="donutMoney"></div><figcaption>Money out, by category</figcaption><div class="legend" id="legendMoney"></div></figure>
+        <figure style="margin:0" id="statsMoneyFig"><div id="donutMoney"></div><figcaption>Money out, by category</figcaption><div class="legend" id="legendMoney"></div></figure>
       </div>
     </div>
     <div class="card" id="statsNums"></div>
@@ -607,14 +671,31 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
       <div id="swLaps" class="small" style="margin-top:8px"></div>
     </div>
     <div class="card">
-      <h3 style="margin-top:0">Focus timer</h3>
-      <div class="chips" id="focusPresets"></div>
-      <div class="bigclock tabnum" id="focusDisplay">25:00</div>
-      <div class="row" style="justify-content:center">
-        <button class="btn small" id="focusBtn" onclick="focusToggle()">Start focus</button>
-        <button class="btn small ghost" onclick="focusReset()">Reset</button>
+      <h3 style="margin-top:0">Pomodoro</h3>
+      <div class="pomowrap" id="pomoWrap">
+        <svg class="pomoring" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+          <circle class="pomo-track" cx="100" cy="100" r="84"></circle>
+          <circle class="pomo-fg focus" id="pomoRing" cx="100" cy="100" r="84"></circle>
+        </svg>
+        <div class="pomocenter">
+          <div class="pomotime tabnum" id="pomoTime">25:00</div>
+          <div class="small" id="pomoPhase">Focus</div>
+          <div class="pomodots" id="pomoDots"></div>
+        </div>
       </div>
-      <h3>Focus sessions</h3>
+      <div class="row" style="justify-content:center; margin-top:10px">
+        <button class="btn small" id="pomoBtn" onclick="pomoToggle()">Start focus</button>
+        <button class="btn small ghost" onclick="pomoReset()">Reset</button>
+      </div>
+      <div class="pomodurs">
+        <span class="small">Focus <button type="button" class="pomoedit tabnum" id="pomoDurFocus" onclick="pomoEditDur('focus', this)">25</button> min</span>
+        <span class="small">Short break <button type="button" class="pomoedit tabnum" id="pomoDurShort" onclick="pomoEditDur('short', this)">5</button> min</span>
+        <span class="small">Long break <button type="button" class="pomoedit tabnum" id="pomoDurLong" onclick="pomoEditDur('long', this)">15</button> min</span>
+      </div>
+      <p class="small" style="text-align:center; margin-bottom:0" id="pomoToday"></p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Focus sessions</h3>
       <div id="focusList"></div>
     </div>
     <div class="card">
@@ -647,7 +728,7 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
         <button class="chipbtn" onclick="askMuse('day')">How is my day going?</button>
         <button class="chipbtn" onclick="askMuse('alloc')">Am I over-allocated?</button>
         <button class="chipbtn" onclick="askMuse('habits')">Habit streaks?</button>
-        <button class="chipbtn" onclick="askMuse('money')">Money this week?</button>
+        <button class="chipbtn" id="museMoneyChip" onclick="askMuse('money')">Money this week?</button>
         <button class="chipbtn" onclick="askMuse('week')">Week in review?</button>
       </div>
       <div id="museAnswer" style="margin-top:10px"></div>
@@ -664,7 +745,7 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
   <section class="view" id="view-more">
     <h2>More</h2>
     <div class="subnav" id="moreNav">
-      <button data-m="money" onclick="showMore('money')">Money</button>
+      <button data-m="money" id="moreNavMoney" onclick="showMore('money')">Money</button>
       <button data-m="flaws" onclick="showMore('flaws')">Flaws</button>
       <button data-m="roadmap" onclick="showMore('roadmap')">Roadmap</button>
       <button data-m="trips" onclick="showMore('trips')">Trips</button>
@@ -772,9 +853,9 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
         <p class="small" style="margin-bottom:0">Greener = more of that day&rsquo;s tasks completed; a faint square means nothing was done (or nothing was given). Removed blocks still count as given. Tap any square to open that day in the Calendar.</p>
       </div>
       <h3>Account &amp; sync</h3>
-      <div class="card">
+      <div class="card" id="bmAccountCard">
         <div id="bmLoggedOut">
-          <div style="text-align:center; margin:2px 0 10px"><img src="assets/logo.png" alt="BetterMe logo" style="width:64px; height:64px; border-radius:16px" onerror="__imgLogoErr(this)"></div>
+          <div style="text-align:center; margin:2px 0 10px"><img src="logo.png" alt="BetterMe logo" style="width:64px; height:64px; border-radius:16px" onerror="__imgLogoErr(this)"></div>
           <p class="small" style="margin-top:0">Create a free account to sync BetterMe across your phone and laptop. No account? The app still works fully on this device &mdash; your data stays in this browser.</p>
           <div id="googleBtnWrap" class="hidden" style="margin:12px 0">
             <div id="googleBtn"></div>
@@ -821,6 +902,19 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
           <p class="small">Deleting cloud data removes the synced copy from the server; the copy on this device stays until you clear it. Deleting the account removes your login and cloud data forever.</p>
         </div>
       </div>
+      <div id="ownerUsersCard" class="hidden">
+        <h3>Users &mdash; owner panel</h3>
+        <div class="card">
+          <div class="stattiles">
+            <div class="stattile"><div class="small">Total users</div><div class="bignum tabnum" id="ouTotal">&mdash;</div></div>
+            <div class="stattile"><div class="small">Joined today</div><div class="bignum tabnum" id="ouToday">&mdash;</div></div>
+            <div class="stattile"><div class="small">Last 7 days</div><div class="bignum tabnum" id="ouWeek">&mdash;</div></div>
+          </div>
+          <div id="ownerUsersList" style="margin-top:10px"></div>
+          <div class="row" style="margin-top:10px"><button class="btn small ghost" onclick="bmLoadUsers()">Refresh</button></div>
+          <p class="small" id="ouMsg" style="margin-bottom:0"></p>
+        </div>
+      </div>
       <div id="findPeopleCard" class="hidden">
         <h3>Find people</h3>
         <div class="card">
@@ -864,8 +958,8 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
     <!-- ABOUT -->
     <div class="morepane hidden" id="more-about">
       <div class="card">
-        <img class="aboutphoto" src="assets/about-photo.jpg" alt="Yuvraj Gupta, developer of BetterMe" onerror="__imgHideErr(this)">
-        <div class="row"><img src="assets/logo.png" alt="" style="width:38px; height:38px; border-radius:10px" onerror="__imgLogoErr(this)"><h3 style="margin:0">About BetterMe</h3></div>
+        <img class="aboutphoto" src="about-photo.jpg" alt="Yuvraj Gupta, developer of BetterMe" onerror="__imgHideErr(this)">
+        <div class="row"><img src="logo.png" alt="" style="width:38px; height:38px; border-radius:10px" onerror="__imgLogoErr(this)"><h3 style="margin:0">About BetterMe</h3></div>
         <p class="small">A personal Life OS: habits, daily blocks, time tracking, money and a long-range roadmap. Free, private, offline-first &mdash; your data stays yours.</p>
         <p><b>Developed by Yuvraj Gupta</b></p>
         <div>
@@ -877,7 +971,7 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
       <div class="card">
         <h3 style="margin-top:0">Support BetterMe</h3>
         <p class="small">If BetterMe helps you, you can support its development:</p>
-        <img class="qrimg" src="assets/support-qr.png" alt="UPI QR code — scan to support BetterMe" onerror="__imgHideErr(this)">
+        <img class="qrimg" src="support-qr.png" alt="UPI QR code — scan to support BetterMe" onerror="__imgHideErr(this)">
         <p style="text-align:center">UPI: <b>yuvrajguptait@oksbi</b></p>
       </div>
     </div>
@@ -892,12 +986,16 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
           <option value="light">Light</option>
           <option value="dark">Dark</option>
         </select>
-        <label>Plan start date</label>
+        <label>Journey start</label>
         <input type="date" id="setPlanStart" onchange="setPlanStart(this.value)">
-        <label>Total plan days</label>
-        <input type="number" id="setPlanTotal" min="1" step="1" onchange="setPlanTotal(this.value)">
+        <label>Journey length (days)</label>
+        <input type="number" id="setPlanDays" min="1" step="1" onchange="setPlanDays(this.value)">
+        <label>Money features</label>
+        <div class="row tight"><input type="checkbox" class="cb" id="setMoneyEnabled" checked onchange="setMoneyEnabled(this.checked)"><span class="small">Show Money, trip expenses and money stats across the app. Turning this off only hides them &mdash; nothing is deleted.</span></div>
+        <div id="setFloorWrap">
         <label>Money floor (warn me when my total balance drops below)</label>
         <input type="number" id="setFloor" min="0" step="any" onchange="setFloor(this.value)">
+        </div>
       </div>
       <div class="card">
         <h3 style="margin-top:0">Reading comfort</h3>
@@ -942,6 +1040,21 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
   <div class="sheet" role="dialog" aria-modal="true">
     <div class="sheethead"><h3 id="sheetTitle" style="margin:0"></h3><button class="hambtn x" onclick="closeSheet()" aria-label="Close editor">&#10005;</button></div>
     <div id="sheetBody"></div>
+  </div>
+</div>
+<div class="welcomewrap hidden" id="welcomeWrap">
+  <div class="welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <img class="wlogo" src="logo.png" alt="BetterMe logo" onerror="__imgLogoErr(this)">
+    <h2 id="welcomeTitle" style="margin:14px 0 0">Welcome to BetterMe</h2>
+    <p class="wmsg">I built BetterMe to turn daily effort into visible proof. Your Life OS starts blank &mdash; make it yours.</p>
+    <div class="wdevrow"><img class="wdev" src="about-photo.jpg" alt="Yuvraj Gupta, developer of BetterMe" onerror="__imgHideErr(this)"><span class="small" style="text-align:left">&mdash; Yuvraj Gupta, developer</span></div>
+    <button class="btn" onclick="bmDismissWelcome()" style="margin-top:16px">Start setting up &rarr;</button>
+  </div>
+</div>
+<div class="gatewrap hidden" id="gateWrap">
+  <div class="gateinner">
+    <div id="gateSlot"></div>
+    <p class="small" style="text-align:center; margin-top:12px">Your Life OS is private &mdash; sign in to continue.</p>
   </div>
 </div>
 <div class="modalwrap hidden" id="focusModal">
@@ -989,9 +1102,10 @@ function defaultState(){
   const tk=todayKey();
   return {
     v:2, created:tk, agentToken:null,
-    settings:{ theme:'auto', planStart:tk, planTotal:731, moneyFloor:0, textSize:'comfortable', stripClock:'time',
+    settings:{ theme:'auto', planStart:tk, planDays:365, moneyFloor:0, moneyEnabled:true, textSize:'comfortable', stripClock:'time',
       navTabs:['today','calendar','habits','notes','stats','clock','muse','more'],
-      goal:'', goalPhoto:null, goalDetail:'', hideGetStarted:false },
+      goal:'', goalPhoto:null, goalDetail:'', hideGetStarted:false, welcomed:false,
+      pomo:{ focus:25, short:5, long:15 } },
     profile:{ name:'', avatar:null },
     template:[],   // {id,title,sub,mins,start} — the user's daily block template
     days:{},   // key -> { tasks:[{id,tplId,title,sub,mins,start,status,startedMin,finishedMin,actualMin}] }
@@ -1001,12 +1115,14 @@ function defaultState(){
     money:{ channels:[],   // {id,name,bankDomain|null}
             entries:[] },  // {id,date,channelId,type,amount,who,txn,tag,note}
     notes:[],   // {id,title,body,parentId,done,photo}
-    notesBoard:[],  // {id,x,y,title,body}
+    noteCollapsed:[],  // v2.6: ids of tree notes whose sub-notes are collapsed
+    notesBoard:{ blocks:[], arrows:[] },  // blocks {id,x,y,title,body}; arrows {id,from,to,dx,dy,heads}
     flaws:[],   // {id,name,catches:{dateKey:count}}
     roadmap:[],   // {id,name,milestones:[{id,text,done}]}
     trips:[],   // {id,name,journal,expenses:[{id,label,amount,date}]}
     chat:[],    // Muse-tab chat {role:'user'|'assistant', content} — last 30 kept
     dayNotes:{},   // v2.4.4: key -> one-line note for that day, shown on the Today clock strip
+    pomodoros:{},  // v2.6: key -> { sessions, focusMinutes } Pomodoro tallies per day
     focusSessions:[], // {id,date,mins,note}
     alarms:[]   // {id,time,label,firedKey}
   };
@@ -1016,14 +1132,24 @@ let S;
 try{ S=JSON.parse(localStorage.getItem(STATE_KEY))||null; }catch(e){ S=null; }
 if(!S || S.v!==2){ const keepTok=(S&&S.agentToken)||null; S=defaultState(); if(keepTok) S.agentToken=keepTok; }
 function migrateState(){
+  // capture pre-merge: the Object.assign below fills new keys (planDays)
+  // with defaults, which would hide that a legacy state never had them
+  const legacyPlanTotal=(S.settings && S.settings.planTotal>0)? Math.floor(S.settings.planTotal) : 0;
+  const hadPlanDays=!!(S.settings && S.settings.planDays>0);
   const d=defaultState();
   S.settings=Object.assign(d.settings, S.settings||{});
   if(!Array.isArray(S.settings.navTabs)||!S.settings.navTabs.length) S.settings.navTabs=d.settings.navTabs.slice();
   S.profile=Object.assign(d.profile, S.profile||{});
   // v2.4 additions — filled in for existing states, never wiping user data
   if(!Array.isArray(S.chat)) S.chat=[];
-  if(!Array.isArray(S.notesBoard)) S.notesBoard=[];
+  // v2.6 — notesBoard became { blocks, arrows } for board arrows; older
+  // states hold a bare blocks array — wrap it non-destructively.
+  if(Array.isArray(S.notesBoard)) S.notesBoard={ blocks:S.notesBoard, arrows:[] };
+  if(!S.notesBoard || typeof S.notesBoard!=='object') S.notesBoard={ blocks:[], arrows:[] };
+  if(!Array.isArray(S.notesBoard.blocks)) S.notesBoard.blocks=[];
+  if(!Array.isArray(S.notesBoard.arrows)) S.notesBoard.arrows=[];
   if(!Array.isArray(S.notes)) S.notes=[];
+  if(!Array.isArray(S.noteCollapsed)) S.noteCollapsed=[];
   if(!S.money || typeof S.money!=='object') S.money={channels:[], entries:[]};
   if(!Array.isArray(S.money.channels)) S.money.channels=[];
   if(!Array.isArray(S.money.entries)) S.money.entries=[];
@@ -1031,6 +1157,17 @@ function migrateState(){
   if(!S.adhoc || typeof S.adhoc!=='object' || Array.isArray(S.adhoc)) S.adhoc={};
   // v2.4.4 addition — per-day notes for the Today clock strip
   if(!S.dayNotes || typeof S.dayNotes!=='object' || Array.isArray(S.dayNotes)) S.dayNotes={};
+  // v2.6 additions — Pomodoro durations (settings) + per-day tallies
+  if(!S.settings.pomo || typeof S.settings.pomo!=='object') S.settings.pomo={focus:25, short:5, long:15};
+  ['focus','short','long'].forEach(w=>{ if(!(S.settings.pomo[w]>0)) S.settings.pomo[w]={focus:25, short:5, long:15}[w]; });
+  if(!S.pomodoros || typeof S.pomodoros!=='object' || Array.isArray(S.pomodoros)) S.pomodoros={};
+  // v2.6 — per-user journey window: planDays is canonical. Older states
+  // stored the length as planTotal (e.g. the owner's 731) — carry it over
+  // so existing counters render exactly as before. New states default 365.
+  if(!hadPlanDays) S.settings.planDays = legacyPlanTotal>0 ? legacyPlanTotal : 365;
+  if(!S.settings.planStart) S.settings.planStart = todayKey();
+  // v2.6 — master money switch (existing states predate it: default ON)
+  if(typeof S.settings.moneyEnabled!=='boolean') S.settings.moneyEnabled=true;
 }
 migrateState();
 function save(){ localStorage.setItem(STATE_KEY, JSON.stringify(S)); }
@@ -1135,13 +1272,18 @@ function renderBudget(){
 
 /* ================= header & goal ================= */
 function dayNum(k){ k=k||todayKey(); const diff=Math.floor((parseKey(k)-parseKey(S.settings.planStart))/86400000); return diff+1; }
+/* v2.6: the journey window is per-user data (settings.planStart/planDays). */
+function planDaysTotal(){ return (S.settings.planDays>0) ? Math.floor(S.settings.planDays) : 365; }
+function dayNumClamped(k){ return Math.min(planDaysTotal(), Math.max(1, dayNum(k))); }
+function journeyDone(k){ return dayNum(k) > planDaysTotal(); }
 function renderHeader(){
   const el=$('#headSub'); if(el) el.textContent='Life OS · '+fmtDateLong(todayKey());
-  const chip=$('#goalChip'); if(chip) chip.textContent='Day '+Math.max(1,dayNum())+' of '+S.settings.planTotal;
+  const chip=$('#goalChip'); if(chip) chip.textContent='Day '+dayNumClamped()+' of '+planDaysTotal()+(journeyDone()?' · Journey complete':'');
   const dl=$('#goalDaysLeft');
-  if(dl){ const left=S.settings.planTotal-Math.max(1,dayNum());
-    dl.textContent = left>0 ? left+' days left · ends '+fmtDateLong(addDays(S.settings.planStart, S.settings.planTotal-1))
-                            : 'Plan window finished — set a new one in Settings.'; }
+  if(dl){ const left=planDaysTotal()-dayNumClamped();
+    dl.textContent = journeyDone() ? 'Journey complete — set a new start and length in Settings when you are ready.'
+      : left>0 ? left+' days left · ends '+fmtDateLong(addDays(S.settings.planStart, planDaysTotal()-1))
+               : 'Last day of your journey — make it count.'; }
   const gt=$('#goalText'); if(gt) gt.textContent=S.settings.goal||'Set your goal';
   const gd=$('#goalDetailText'); if(gd) gd.textContent=S.settings.goalDetail;
   const gp=$('#goalPhoto');
@@ -1184,12 +1326,16 @@ function openGoalSheet(){
   openSheet('Your goal',
     '<label>Goal</label><input id="shGoalText" placeholder="Your goal, in one line">'+
     '<label>How you&rsquo;ll get there</label><textarea id="shGoalDetail" rows="3" placeholder="The steps, in your own words"></textarea>'+
+    '<label>Journey start</label><input type="date" id="shPlanStart">'+
+    '<label>Length (days)</label><input type="number" id="shPlanDays" min="1" step="1">'+
     '<label>Goal photo</label>'+
     '<div class="row"><button class="btn small ghost" onclick="document.getElementById(\'goalPhotoFile\').click()">Upload goal photo</button>'+
     '<button class="btn small ghost" id="shGoalPhotoRemove" onclick="removeGoalPhotoSheet()">Remove photo</button></div>'+
     '<p class="small">Your photo appears on the goal banner at its natural size &mdash; never cropped or stretched.</p>'+
     '<div class="row" style="margin-top:12px"><button class="btn small" onclick="saveGoalSheet()">Save goal</button><button class="btn small ghost" onclick="closeSheet()">Cancel</button></div>',
     ()=>{ $('#shGoalText').value=S.settings.goal||''; $('#shGoalDetail').value=S.settings.goalDetail||'';
+          const ps=$('#shPlanStart'); if(ps) ps.value=S.settings.planStart||'';
+          const pd=$('#shPlanDays'); if(pd) pd.value=planDaysTotal();
           const r=$('#shGoalPhotoRemove'); if(r) r.style.display=S.settings.goalPhoto?'':'none';
           const i=$('#shGoalText'); if(i) i.focus(); });
 }
@@ -1197,6 +1343,8 @@ function saveGoalSheet(){
   const g=$('#shGoalText').value.trim(), d=$('#shGoalDetail').value.trim();
   if(g) S.settings.goal=g;
   S.settings.goalDetail=d;
+  const ps=$('#shPlanStart'); if(ps && ps.value) S.settings.planStart=ps.value;
+  const pd=$('#shPlanDays'); const pn=pd? parseInt(pd.value,10) : NaN; if(pn>0) S.settings.planDays=pn;
   save(); closeSheet(); renderHeader(); renderGetStarted(); toast('Goal saved');
 }
 function removeGoalPhotoSheet(){
@@ -1393,6 +1541,34 @@ function gsOpenGoal(){ openGoalSheet(); }
 function gsOpenBlock(){ openBlockSheet(); }
 function gsOpenHabit(){ openHabitSheet(); }
 
+/* ================= welcome greeting (v2.5) =================
+ * Shown ONCE per account, immediately after a brand-new account is
+ * created: an email signup, or the Google username-claim completing a
+ * first sign-in. The sync layer calls showWelcome() from exactly those
+ * two success paths — never on an ordinary login. Dismissing sets
+ * settings.welcomed, which syncs with the rest of the state, so the
+ * greeting never repeats on another device. Local-only users (no
+ * account) never see it: nothing ever calls this without an account. */
+function showWelcome(user){
+  if(!user || !S || !S.settings || S.settings.welcomed) return;
+  const w=$('#welcomeWrap'); if(!w) return;
+  const name=user.username ? '@'+user.username : ((S.profile&&S.profile.name)||'');
+  const t=$('#welcomeTitle');
+  if(t) t.textContent=name ? 'Welcome to BetterMe, '+name : 'Welcome to BetterMe';
+  w.classList.remove('hidden');
+  document.body.style.overflow='hidden';
+}
+function bmDismissWelcome(){
+  S.settings.welcomed=true;
+  S.settings.hideGetStarted=false; // land on Today with the setup card visible
+  save(); // the sync layer's wrapped save() also pushes this to the account
+  const w=$('#welcomeWrap'); if(w) w.classList.add('hidden');
+  document.body.style.overflow='';
+  goSection('today');
+  renderGetStarted();
+}
+window.showWelcome=showWelcome; window.bmDismissWelcome=bmDismissWelcome;
+
 /* ================= image uploads (goal photo, avatar) ================= */
 function fileToDataURL(file, maxDim, quality, cb){
   const url=URL.createObjectURL(file);
@@ -1580,7 +1756,9 @@ function attachSwipe(){
 function habitsOn(k){ return S.habits.filter(h=>h.log && h.log[k]); }
 function reportHTML(k){
   const ts=dayTasks(k);
-  if(!ts.length) return '<p class="small">No record for this day.</p>';
+  const pd=(S.pomodoros&&S.pomodoros[k])||null;
+  const pomoLine=(pd&&pd.sessions>0)? '<p class="small" style="margin-top:2px">Focus (Pomodoro): '+pd.sessions+' session'+(pd.sessions===1?'':'s')+' · '+pd.focusMinutes+' focus minutes.</p>' : '';
+  if(!ts.length) return pomoLine || '<p class="small">No record for this day.</p>';
   let alloc=0, actual=0, doneN=0;
   const rows=ts.map(t=>{
     alloc += t.status==='removed'?0:(+t.mins||0);
@@ -1594,7 +1772,7 @@ function reportHTML(k){
   const hab=habitsOn(k);
   return rows+
     '<p class="small" style="margin-bottom:2px">Totals: '+doneN+' of '+ts.length+' blocks done · '+esc(fmtMin(alloc))+' allocated · '+esc(fmtMin(actual))+' actually spent on finished blocks.</p>'+
-    '<p class="small" style="margin-top:2px">Habits followed: '+(hab.length? hab.map(h=>esc(h.name)).join(', ') : 'none logged')+'.</p>';
+    '<p class="small" style="margin-top:2px">Habits followed: '+(hab.length? hab.map(h=>esc(h.name)).join(', ') : 'none logged')+'.</p>'+pomoLine;
 }
 function renderReport(){ const el=$('#dailyReport'); if(el) el.innerHTML=reportHTML(todayKey()); }
 function renderToday(){ ensureToday(); renderHeader(); renderGetStarted(); renderNextUp(); renderCheckin(); renderBudget(); renderTasks(); renderReport(); renderStripNote(); }
@@ -1722,7 +1900,10 @@ function noteSubtreeStats(id){
 function noteNodeHTML(n, depth){
   const st=noteSubtreeStats(n.id);
   const count=st.total? '<span class="streak"> · '+st.done+' of '+st.total+' done below</span>':'';
-  let html='<div class="note'+(n.done?' done':'')+'"><div class="nhead">'+
+  const kids=S.notes.filter(x=>x.parentId===n.id);
+  const collapsed=kids.length>0 && (S.noteCollapsed||[]).indexOf(n.id)>-1;
+  const caret=kids.length? '<button class="logbtn notecaret" onclick="toggleNoteExpand(\''+n.id+'\')" aria-label="'+(collapsed?'Expand':'Collapse')+' sub-notes">'+(collapsed?'&#9656;':'&#9662;')+'</button>' : '';
+  let html='<div class="note'+(n.done?' done':'')+'"><div class="nhead">'+caret+
     '<input type="checkbox" class="cb" '+(n.done?'checked':'')+' onchange="toggleNote(\''+n.id+'\')">'+
     '<div class="grow"><span class="nt" data-note-title="'+n.id+'">'+esc(n.title)+'</span>'+pencilHTML("renameNote('"+n.id+"')")+count+
     (n.body?'<div class="small">'+esc(n.body)+'</div>':'')+
@@ -1732,7 +1913,7 @@ function noteNodeHTML(n, depth){
     (n.photo?'<button class="logbtn" onclick="removeNotePhoto(\''+n.id+'\')">Remove photo</button>':'')+
     '<button class="logbtn" onclick="deleteNote(\''+n.id+'\')">&#10005;</button></div>'+
     '</div></div>';
-  S.notes.filter(x=>x.parentId===n.id).forEach(c=>{ html+=noteNodeHTML(c, depth+1); });
+  if(!collapsed) kids.forEach(c=>{ html+=noteNodeHTML(c, depth+1); });
   return html+'</div>';
 }
 let notePhotoTarget=null;
@@ -1758,7 +1939,21 @@ function toggleNote(id){ const n=S.notes.find(x=>x.id===id); if(n){ n.done=!n.do
 function deleteNote(id){
   const kill=new Set([id]); let grew=true;
   while(grew){ grew=false; S.notes.forEach(n=>{ if(n.parentId&&kill.has(n.parentId)&&!kill.has(n.id)){ kill.add(n.id); grew=true; } }); }
-  S.notes=S.notes.filter(n=>!kill.has(n.id)); save(); renderNotes();
+  S.notes=S.notes.filter(n=>!kill.has(n.id));
+  if(Array.isArray(S.noteCollapsed)) S.noteCollapsed=S.noteCollapsed.filter(id=>!kill.has(id));
+  save(); renderNotes();
+}
+/* v2.6: per-note expand/collapse, persisted in S.noteCollapsed (synced). */
+function toggleNoteExpand(id){
+  if(!Array.isArray(S.noteCollapsed)) S.noteCollapsed=[];
+  const i=S.noteCollapsed.indexOf(id);
+  if(i>-1) S.noteCollapsed.splice(i,1); else S.noteCollapsed.push(id);
+  save(); renderNotes();
+}
+function expandAllNotes(){ S.noteCollapsed=[]; save(); renderNotes(); }
+function collapseAllNotes(){
+  S.noteCollapsed=S.notes.filter(n=>S.notes.some(c=>c.parentId===n.id)).map(n=>n.id);
+  save(); renderNotes();
 }
 function renderNotes(){
   const el=$('#noteTree'); if(!el) return;
@@ -1784,6 +1979,7 @@ function renderNotesView(){
     if(tb) tb.className='btn small ghost'; if(bb) bb.className='btn small';
     renderBoard();
   }else{
+    closeArrowPop();
     bw.classList.add('hidden'); tw.classList.remove('hidden');
     if(tb) tb.className='btn small'; if(bb) bb.className='btn small ghost';
     renderNotes();
@@ -1791,11 +1987,17 @@ function renderNotesView(){
 }
 function renderBoard(){
   const cv=$('#boardCanvas'); if(!cv) return;
-  if(!S.notesBoard.length){
+  cv.classList.toggle('connecting', boardConnect);
+  const hint=$('#boardHint');
+  if(hint) hint.textContent = boardConnect
+    ? (boardFromId? 'Now tap the block the arrow should point to.' : 'Connect mode: tap a block, then the block it points to. Tap an arrow to edit it.')
+    : 'Drag blocks by their header. Click a block to edit it.';
+  const cbtn=$('#boardConnectBtn'); if(cbtn) cbtn.className='btn small'+(boardConnect?'':' ghost');
+  if(!S.notesBoard.blocks.length){
     cv.innerHTML='<div style="position:absolute; left:28px; top:24px; color:#9c9c96; font-size:14.5px">Empty canvas — tap &ldquo;+ Add block&rdquo; to start.</div>';
     return;
   }
-  cv.innerHTML=S.notesBoard.map(b=>{
+  cv.innerHTML=boardArrowsSVG()+S.notesBoard.blocks.map(b=>{
     if(b.id===boardEditId){
       return '<div class="bblock" style="left:'+b.x+'px; top:'+b.y+'px" data-bid="'+b.id+'">'+
         '<div class="bhead"><span class="bt">Editing block</span></div><div class="bb">'+
@@ -1803,36 +2005,39 @@ function renderBoard(){
         '<textarea class="inlineed" id="be-body" rows="4" style="margin-top:6px" placeholder="Write something…">'+esc(b.body||'')+'</textarea>'+
         '<div class="row tight" style="margin-top:7px"><button class="btn small" onclick="saveBoardEdit(\''+b.id+'\')">Done</button></div></div></div>';
     }
-    return '<div class="bblock" style="left:'+b.x+'px; top:'+b.y+'px" data-bid="'+b.id+'">'+
+    return '<div class="bblock'+(boardConnect&&b.id===boardFromId?' conn-src':'')+'" style="left:'+b.x+'px; top:'+b.y+'px" data-bid="'+b.id+'">'+
       '<div class="bhead" data-drag="'+b.id+'"><span class="bt">'+esc(b.title||'Untitled')+'</span><button class="bx" onclick="deleteBoardBlock(\''+b.id+'\')" aria-label="Delete block">&#10005;</button></div>'+
-      '<div class="bb" onclick="editBoardBlock(\''+b.id+'\')">'+(b.body? esc(b.body) : '<span style="color:#8a8a84">Click to write…</span>')+'</div></div>';
+      '<div class="bb" onclick="'+(boardConnect? 'boardPickBlock(\''+b.id+'\', event)' : 'editBoardBlock(\''+b.id+'\')')+'">'+(b.body? esc(b.body) : '<span style="color:#8a8a84">Click to write…</span>')+'</div></div>';
   }).join('');
   attachBoardDrag();
+  attachBoardArrows();
 }
 function addBoardBlock(){
   const sc=$('#boardScroll');
-  const off=(S.notesBoard.length%6)*28;
+  const off=(S.notesBoard.blocks.length%6)*28;
   const b={ id:uid('bb'),
     x:Math.max(8, Math.round(24+(sc?sc.scrollLeft:0)+off)),
     y:Math.max(8, Math.round(24+(sc?sc.scrollTop:0)+off)),
     title:'New block', body:'' };
-  S.notesBoard.push(b); boardEditId=b.id; save(); renderBoard();
+  S.notesBoard.blocks.push(b); boardEditId=b.id; save(); renderBoard();
 }
 function editBoardBlock(id){ boardEditId=id; renderBoard(); }
 function saveBoardEdit(id){
-  const b=S.notesBoard.find(x=>x.id===id); if(!b) return;
+  const b=boardBlockById(id); if(!b) return;
   const t=$('#be-title'), bd=$('#be-body');
   if(t) b.title=t.value.trim()||'Untitled';
   if(bd) b.body=bd.value;
   boardEditId=null; save(); renderBoard();
 }
 function deleteBoardBlock(id){
-  S.notesBoard=S.notesBoard.filter(x=>x.id!==id);
+  S.notesBoard.blocks=S.notesBoard.blocks.filter(x=>x.id!==id);
+  S.notesBoard.arrows=S.notesBoard.arrows.filter(a=>a.from!==id && a.to!==id);
   if(boardEditId===id) boardEditId=null;
+  if(boardFromId===id) boardFromId=null;
   save(); renderBoard();
 }
 function boardMove(id, x, y){
-  const b=S.notesBoard.find(v=>v.id===id); if(!b) return;
+  const b=boardBlockById(id); if(!b) return;
   b.x=Math.max(0, Math.round(x)); b.y=Math.max(0, Math.round(y));
 }
 function attachBoardDrag(){
@@ -1841,7 +2046,7 @@ function attachBoardDrag(){
     let sx=0, sy=0, ox=0, oy=0, dragging=false;
     head.addEventListener('pointerdown', e=>{
       if(e.target && e.target.tagName==='BUTTON') return;
-      const b=S.notesBoard.find(v=>v.id===id); if(!b) return;
+      const b=boardBlockById(id); if(!b) return;
       sx=e.clientX; sy=e.clientY; ox=b.x; oy=b.y; dragging=true;
       try{ head.setPointerCapture(e.pointerId); }catch(err){}
     });
@@ -1850,12 +2055,132 @@ function attachBoardDrag(){
       const nx=ox+(e.clientX-sx), ny=oy+(e.clientY-sy);
       block.style.left=nx+'px'; block.style.top=ny+'px';
       boardMove(id, nx, ny);
+      refreshArrowPaths();
     });
     const end=()=>{ if(!dragging) return; dragging=false; save(); };
     head.addEventListener('pointerup', end);
     head.addEventListener('pointercancel', end);
   });
 }
+
+/* ================= board arrows (v2.6) =================
+ * Curved (quadratic bezier) arrows between block centres, drawn on an SVG
+ * layer beneath the blocks. Each arrow stores dx/dy = its control-point
+ * offset from the straight midpoint, so the bend persists in the synced
+ * state (S.notesBoard.arrows). The midpoint handle sits on the curve at
+ * t = 0.5 and drags with Pointer Events, like the blocks themselves. */
+let boardConnect=false, boardFromId=null, boardArrowSel=null;
+function boardBlockById(id){ return S.notesBoard.blocks.find(v=>v.id===id); }
+function boardBlockCenter(b){
+  const cv=$('#boardCanvas');
+  const el=cv&&cv.querySelector? cv.querySelector('[data-bid="'+b.id+'"]') : null;
+  const w=el&&el.offsetWidth? el.offsetWidth : 248;
+  const h=el&&el.offsetHeight? el.offsetHeight : 100;
+  return { x:b.x + w/2, y:b.y + h/2 };
+}
+/* Pure arrow geometry (harness-tested). */
+function boardArrowGeom(ax, ay, bx, by, dx, dy){
+  const mx=(ax+bx)/2, my=(ay+by)/2;
+  const cx=mx+(dx||0), cy=my+(dy||0);
+  return { d:'M '+ax+' '+ay+' Q '+cx+' '+cy+' '+bx+' '+by, cx:cx, cy:cy,
+           hx:0.25*ax + 0.5*cx + 0.25*bx, hy:0.25*ay + 0.5*cy + 0.25*by };
+}
+function boardArrowsSVG(){
+  const defs='<defs>'+
+    '<marker id="bmArrowEnd" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="barrow-mk" d="M 0 1 L 9 5 L 0 9 z"/></marker>'+
+    '<marker id="bmArrowStart" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="barrow-mk" d="M 10 1 L 1 5 L 10 9 z"/></marker>'+
+    '</defs>';
+  const paths=S.notesBoard.arrows.map(a=>{
+    const A=boardBlockById(a.from), B=boardBlockById(a.to);
+    if(!A||!B) return '';
+    const ca=boardBlockCenter(A), cb=boardBlockCenter(B);
+    const g=boardArrowGeom(ca.x, ca.y, cb.x, cb.y, a.dx, a.dy);
+    const mkE=(a.heads==='end'||a.heads==='both')? ' marker-end="url(#bmArrowEnd)"' : '';
+    const mkS=(a.heads==='both')? ' marker-start="url(#bmArrowStart)"' : '';
+    return '<path class="barrow-hit" data-arrow="'+a.id+'" d="'+g.d+'"></path>'+
+           '<path class="barrow-path" data-arrow="'+a.id+'" d="'+g.d+'"'+mkE+mkS+'></path>'+
+           '<circle class="barrow-handle" data-handle="'+a.id+'" cx="'+g.hx+'" cy="'+g.hy+'" r="8"></circle>';
+  }).join('');
+  return '<svg id="boardArrows" width="2000" height="1400" viewBox="0 0 2000 1400">'+defs+paths+'</svg>';
+}
+/* Recompute path geometry in place — used live during drags so no DOM
+ * rebuild ever drops the pointer capture of the element being dragged. */
+function refreshArrowPaths(){
+  const svg=$('#boardArrows'); if(!svg) return;
+  S.notesBoard.arrows.forEach(a=>{
+    const A=boardBlockById(a.from), B=boardBlockById(a.to); if(!A||!B) return;
+    const ca=boardBlockCenter(A), cb=boardBlockCenter(B);
+    const g=boardArrowGeom(ca.x, ca.y, cb.x, cb.y, a.dx, a.dy);
+    svg.querySelectorAll('[data-arrow="'+a.id+'"]').forEach(p=>p.setAttribute('d', g.d));
+    const h=svg.querySelector('[data-handle="'+a.id+'"]');
+    if(h){ h.setAttribute('cx', g.hx); h.setAttribute('cy', g.hy); }
+  });
+}
+function attachBoardArrows(){
+  $$('#boardArrows [data-arrow]').forEach(p=>{
+    p.addEventListener('click', e=>{ e.stopPropagation(); openArrowPop(p.getAttribute('data-arrow'), e); });
+  });
+  $$('#boardArrows [data-handle]').forEach(h=>{
+    const id=h.getAttribute('data-handle');
+    let dragging=false;
+    h.addEventListener('pointerdown', e=>{
+      dragging=true; try{ h.setPointerCapture(e.pointerId); }catch(err){}
+      e.stopPropagation(); if(e.preventDefault) e.preventDefault();
+    });
+    h.addEventListener('pointermove', e=>{
+      if(!dragging) return;
+      const a=S.notesBoard.arrows.find(v=>v.id===id); if(!a) return;
+      const A=boardBlockById(a.from), B=boardBlockById(a.to); if(!A||!B) return;
+      const pt=boardPoint(e); if(!pt) return;
+      const ca=boardBlockCenter(A), cb=boardBlockCenter(B);
+      // handle = curve point at t=.5 = .25A + .5C + .25B  →  C = 2H − .5(A+B)
+      const cx=2*pt.x - 0.5*(ca.x+cb.x), cy=2*pt.y - 0.5*(ca.y+cb.y);
+      a.dx=Math.round(cx - (ca.x+cb.x)/2); a.dy=Math.round(cy - (ca.y+cb.y)/2);
+      refreshArrowPaths();
+    });
+    const end=()=>{ if(!dragging) return; dragging=false; save(); };
+    h.addEventListener('pointerup', end);
+    h.addEventListener('pointercancel', end);
+  });
+}
+function boardPoint(e){
+  const cv=$('#boardCanvas'); if(!cv || !cv.getBoundingClientRect) return null;
+  const r=cv.getBoundingClientRect();
+  return { x:e.clientX - r.left, y:e.clientY - r.top };
+}
+function toggleBoardConnect(){
+  boardConnect=!boardConnect; boardFromId=null; closeArrowPop(); renderBoard();
+  if(boardConnect) toast('Connect mode: tap a block, then the block it points to');
+}
+function boardPickBlock(id, ev){
+  if(!boardFromId){ boardFromId=id; renderBoard(); return; }
+  if(boardFromId===id){ boardFromId=null; renderBoard(); return; }
+  const a={ id:uid('ar'), from:boardFromId, to:id, dx:0, dy:0, heads:'end' };
+  S.notesBoard.arrows.push(a); boardFromId=null; save(); renderBoard();
+  openArrowPop(a.id, ev);
+}
+function openArrowPop(id, ev){
+  const a=S.notesBoard.arrows.find(v=>v.id===id); if(!a) return;
+  boardArrowSel=id;
+  const pop=$('#boardArrowPop'); if(!pop) return;
+  pop.classList.remove('hidden');
+  if(ev && typeof ev.clientX==='number'){
+    pop.style.left=Math.max(8, Math.min(ev.clientX, window.innerWidth-254))+'px';
+    pop.style.top=Math.max(8, Math.min(ev.clientY, window.innerHeight-200))+'px';
+  }
+  $$('#boardArrowPop [data-heads]').forEach(b=>b.classList.toggle('on', b.getAttribute('data-heads')===a.heads));
+}
+function closeArrowPop(){ boardArrowSel=null; const p=$('#boardArrowPop'); if(p) p.classList.add('hidden'); }
+function setArrowHeads(h){
+  const a=S.notesBoard.arrows.find(v=>v.id===boardArrowSel); if(!a) return;
+  a.heads=h; save(); renderBoard(); openArrowPop(a.id, null);
+}
+function deleteArrow(){
+  if(!boardArrowSel) return;
+  S.notesBoard.arrows=S.notesBoard.arrows.filter(v=>v.id!==boardArrowSel);
+  closeArrowPop(); save(); renderBoard(); toast('Arrow deleted');
+}
+window.bmBoard = { geom:boardArrowGeom };
 
 /* ================= stats ================= */
 const PALETTE=['#1d7a3d','#b45309','#4a6fa5','#8e44ad','#2a9d8f','#b3261e','#8a8a84','#5b8c5a'];
@@ -1895,8 +2220,8 @@ function renderStats(){
   const byTag={};
   S.money.entries.filter(e=>e.type==='debit').forEach(e=>{ byTag[e.tag]=(byTag[e.tag]||0)+(+e.amount||0); });
   const mp=Object.keys(byTag).map((t,i)=>({label:t, value:byTag[t], color:PALETTE[(i+2)%PALETTE.length]}));
-  const d3=$('#donutMoney'); if(d3) d3.innerHTML=donutSVG(mp);
-  const l3=$('#legendMoney'); if(l3) l3.innerHTML=legendHTML(mp);
+  const d3=$('#donutMoney'); if(d3) d3.innerHTML=moneyEnabled()? donutSVG(mp) : '';
+  const l3=$('#legendMoney'); if(l3) l3.innerHTML=moneyEnabled()? legendHTML(mp) : '';
   // numbers
   const keys=allDayKeys();
   const avgDone=keys.length? (keys.reduce((a,k)=>a+dayTasks(k).filter(t=>t.status==='done').length,0)/keys.length) : 0;
@@ -1919,11 +2244,12 @@ function renderStats(){
     '<div class="row" style="align-items:flex-start"><div class="grow"><div class="midnum tabnum">'+avgDone.toFixed(1)+'</div><div class="small">avg blocks done / day</div></div>'+
     '<div class="grow"><div class="midnum tabnum">'+focusRatio+'%</div><div class="small">focus ratio of tracked time</div></div>'+
     '<div class="grow"><div class="midnum">'+(bestKey? esc(fmtDateLong(bestKey)) : '—')+'</div><div class="small">best day ('+Math.max(0,bestN)+' blocks)</div></div></div>'+
+    (moneyEnabled()?
     '<h3>Money maths</h3>'+
     '<div class="row" style="align-items:flex-start"><div class="grow"><div class="midnum tabnum">'+esc(moneyFmt(burn30))+'</div><div class="small">daily burn (30-day avg)</div></div>'+
     '<div class="grow"><div class="midnum tabnum">'+esc(moneyFmt(projected))+'</div><div class="small">projected spend by month-end</div></div>'+
     '<div class="grow"><div class="midnum tabnum">'+savings+'%</div><div class="small">savings rate this month</div></div></div>'+
-    '<p class="small" style="margin-bottom:0">This month: '+esc(moneyFmt(mCr))+' in · '+esc(moneyFmt(mDb))+' out across '+keys.length+' recorded day(s).</p>';
+    '<p class="small" style="margin-bottom:0">This month: '+esc(moneyFmt(mCr))+' in · '+esc(moneyFmt(mDb))+' out across '+keys.length+' recorded day(s).</p>' : '');
   renderCompare();
 }
 
@@ -1990,8 +2316,7 @@ function renderCompare(){
     drow('Completion %', A.pct, B.pct, fp)+
     drow('Habit logs', A.habitLogs, B.habitLogs, fi)+
     drow('Time tracked', A.tracked, B.tracked, ft)+
-    drow('Money in', A.mIn, B.mIn, fm)+
-    drow('Money out', A.mOut, B.mOut, fm, true)+
+    (moneyEnabled()? drow('Money in', A.mIn, B.mIn, fm)+drow('Money out', A.mOut, B.mOut, fm, true) : '')+
     '</table>';
 }
 
@@ -2026,29 +2351,137 @@ function swToggle(){
 function swLap(){ if(!swTimer && !swElapsed) return; swLaps.push(swElapsed+(swTimer?Date.now()-swStart:0)); renderSwLaps(); }
 function swReset(){ if(swTimer){ clearInterval(swTimer); swTimer=null; } swElapsed=0; swLaps=[]; $('#swBtn').textContent='Start'; swTick(); renderSwLaps(); }
 function renderSwLaps(){ const el=$('#swLaps'); if(el) el.innerHTML=swLaps.map((l,i)=>'Lap '+(i+1)+' · '+swFmt(l)).join('<br>'); }
-/* focus timer */
-let focusPreset=25, focusLeft=25*60, focusTimer=null, focusDoneMins=0;
-function renderFocusPresets(){
-  const el=$('#focusPresets'); if(!el) return;
-  el.innerHTML=[10,15,25,45,60].map(m=>'<button class="chipbtn'+(focusPreset===m?' on':'')+'" onclick="setFocusPreset('+m+')">'+m+' min</button>').join('');
-  renderFocusDisplay();
+/* ================= Pomodoro (v2.6) =================
+ * Replaces the old single-shot focus timer. Cycle: Focus → Short break,
+ * and after 4 focus sessions → Long break, then the cycle restarts.
+ * The countdown is timestamp-based: starting stores an end time and the
+ * remaining time is always computed from Date.now(), so a throttled or
+ * background tab cannot drift it. Runtime state is in-memory only (it
+ * survives in-page tab switches); per-day tallies persist in S.pomodoros
+ * and the durations (settings.pomo) sync with the account. */
+const POMO_CIRC = 2 * Math.PI * 84; // ring circumference (r=84)
+let pomo = { phase:'focus', cycle:0, running:false, endAt:0, leftMs:0 };
+let focusDoneMins = 0; // used by the completion pop-up (saveFocusSession)
+
+function pomoDuration(phase){
+  const p=(S.settings&&S.settings.pomo)||{focus:25, short:5, long:15};
+  const m = phase==='focus'? p.focus : phase==='short'? p.short : p.long;
+  return (m>0? m : 25) * 60000;
 }
-function renderFocusDisplay(){ const el=$('#focusDisplay'); if(el) el.textContent=pad(Math.floor(focusLeft/60))+':'+pad(focusLeft%60); }
-function setFocusPreset(m){ if(focusTimer) return; focusPreset=m; focusLeft=m*60; renderFocusPresets(); }
-function focusToggle(){
-  if(focusTimer){ clearInterval(focusTimer); focusTimer=null; $('#focusBtn').textContent='Resume focus'; return; }
-  $('#focusBtn').textContent='Pause';
-  focusTimer=setInterval(()=>{
-    focusLeft--; renderFocusDisplay();
-    if(focusLeft<=0){ clearInterval(focusTimer); focusTimer=null; focusDoneMins=focusPreset;
-      $('#focusBtn').textContent='Start focus'; focusLeft=focusPreset*60; renderFocusDisplay();
-      const mt=$('#focusModalText'); if(mt) mt.textContent='You focused for '+focusDoneMins+' minutes. Save the session with an optional note.';
-      $('#focusModal').classList.remove('hidden');
-      if(navigator.vibrate) navigator.vibrate(200);
+function pomoPhaseName(phase){ return phase==='focus' ? 'Focus' : phase==='short' ? 'Short break' : 'Long break'; }
+/* Pure transition rule (harness-tested): a finished focus goes to a short
+ * break, or to the long break every 4th time; breaks return to focus and
+ * the long break also resets the cycle dots. */
+function pomoNextPhase(finished, cycleDone){
+  if(finished==='focus'){ const c=cycleDone+1; return { phase: c>=4 ? 'long' : 'short', cycle: c }; }
+  if(finished==='long') return { phase:'focus', cycle:0 };
+  return { phase:'focus', cycle:cycleDone };
+}
+function pomoLeftMs(){
+  if(pomo.running && pomo.endAt) return Math.max(0, pomo.endAt - Date.now());
+  return pomo.leftMs>0 ? pomo.leftMs : pomoDuration(pomo.phase);
+}
+function pomoFmt(ms){
+  const s=Math.max(0, Math.ceil(ms/1000));
+  return pad(Math.floor(s/60))+':'+pad(s%60);
+}
+function renderPomodoro(){
+  const ring=$('#pomoRing'), time=$('#pomoTime'), phase=$('#pomoPhase'), dots=$('#pomoDots'), btn=$('#pomoBtn'), wrap=$('#pomoWrap');
+  const total=pomoDuration(pomo.phase), left=pomoLeftMs();
+  if(ring){
+    ring.setAttribute('class', 'pomo-fg '+pomo.phase);
+    ring.style.strokeDasharray=String(POMO_CIRC);
+    ring.style.strokeDashoffset=String(POMO_CIRC * (total? (1 - left/total) : 0));
+  }
+  if(time) time.textContent=pomoFmt(left);
+  if(phase) phase.textContent=pomoPhaseName(pomo.phase)+(pomo.running?'':' — tap Start');
+  if(dots){
+    let h='';
+    for(let i=0;i<4;i++){ h+='<i class="'+(i<pomo.cycle?'on':(i===pomo.cycle && pomo.phase==='focus' && pomo.running?'now':''))+'"></i>'; }
+    dots.innerHTML=h;
+  }
+  if(btn) btn.textContent = pomo.running ? 'Pause' : (left<total ? 'Resume' : 'Start '+(pomo.phase==='focus'?'focus':'break'));
+  if(wrap) wrap.classList.toggle('running', pomo.running);
+  ['focus','short','long'].forEach(w=>{
+    const b=$('#pomoDur'+w.charAt(0).toUpperCase()+w.slice(1));
+    if(b && b.tagName==='BUTTON') b.textContent=S.settings.pomo[w];
+  });
+  renderPomoToday();
+}
+function renderPomoToday(){
+  const el=$('#pomoToday'); if(!el) return;
+  const d=(S.pomodoros&&S.pomodoros[todayKey()])||{sessions:0, focusMinutes:0};
+  el.textContent = d.sessions? d.sessions+' focus session'+(d.sessions===1?'':'s')+' today · '+d.focusMinutes+' focus minutes' : 'No focus sessions yet today';
+}
+function pomoToggle(){
+  if(pomo.running){
+    pomo.leftMs=pomoLeftMs(); pomo.running=false; pomo.endAt=0;
+  }else{
+    if(!(pomo.leftMs>0)) pomo.leftMs=pomoDuration(pomo.phase);
+    pomo.endAt=Date.now()+pomo.leftMs; pomo.running=true;
+  }
+  renderPomodoro();
+}
+function pomoReset(){
+  pomo.running=false; pomo.endAt=0; pomo.leftMs=pomoDuration(pomo.phase);
+  renderPomodoro();
+}
+function pomoTick(){
+  if(!pomo.running) return;
+  if(pomoLeftMs()<=0){ pomoComplete(); return; }
+  renderPomodoro();
+}
+function pomoComplete(){
+  const finished=pomo.phase;
+  pomo.running=false; pomo.endAt=0;
+  const wrap=$('#pomoWrap');
+  if(wrap){ wrap.classList.add('flash'); setTimeout(()=>wrap.classList.remove('flash'), 900); }
+  if(navigator.vibrate) navigator.vibrate(finished==='focus'? 220 : 120);
+  if(finished==='focus'){
+    const k=todayKey();
+    if(!S.pomodoros) S.pomodoros={};
+    const d=S.pomodoros[k]||(S.pomodoros[k]={sessions:0, focusMinutes:0});
+    d.sessions++; d.focusMinutes+=S.settings.pomo.focus;
+    save(); renderReport();
+    focusDoneMins=S.settings.pomo.focus;
+    const mt=$('#focusModalText'); if(mt) mt.textContent='Focus session complete — you focused for '+focusDoneMins+' minutes. Save it with an optional note.';
+    const fm=$('#focusModal'); if(fm) fm.classList.remove('hidden');
+  }else{
+    toast(finished==='long' ? 'Long break over — new cycle. Back to focus.' : 'Break over — back to focus.');
+  }
+  const nx=pomoNextPhase(finished, pomo.cycle);
+  pomo.phase=nx.phase; pomo.cycle=nx.cycle; pomo.leftMs=pomoDuration(pomo.phase);
+  renderPomodoro();
+}
+function pomoEditDur(which, el){
+  if(!el || el.dataset.editing) return;
+  if(pomo.running){ toast('Pause the timer to change durations'); return; }
+  el.dataset.editing='1';
+  const inp=document.createElement('input');
+  inp.type='number'; inp.min='1'; inp.max='180'; inp.value=S.settings.pomo[which];
+  inp.className='pomonum'; inp.id=el.id; inp.setAttribute('aria-label','Minutes');
+  el.replaceWith(inp); inp.focus(); try{ inp.select(); }catch(e){}
+  let done=false;
+  function finish(commit){
+    if(done) return; done=true;
+    if(commit){
+      const v=parseInt(inp.value,10);
+      if(!isNaN(v)){ S.settings.pomo[which]=Math.max(1, Math.min(180, v)); save();
+        if(pomo.phase===which) pomo.leftMs=pomoDuration(which); }
     }
-  },1000);
+    const b=document.createElement('button');
+    b.type='button'; b.className='pomoedit tabnum'; b.id=inp.id; b.textContent=S.settings.pomo[which];
+    b.setAttribute('onclick', "pomoEditDur('"+which+"', this)");
+    inp.replaceWith(b);
+    renderPomodoro();
+  }
+  inp.addEventListener('blur', ()=>finish(true));
+  inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); finish(true); } else if(e.key==='Escape'){ e.preventDefault(); finish(false); } });
+  inp.addEventListener('click', e=>e.stopPropagation());
 }
-function focusReset(){ if(focusTimer){ clearInterval(focusTimer); focusTimer=null; } focusLeft=focusPreset*60; $('#focusBtn').textContent='Start focus'; renderFocusDisplay(); }
+setInterval(pomoTick, 250);
+window.bmPomo = { next:pomoNextPhase, duration:pomoDuration,
+  state:function(){ return { phase:pomo.phase, cycle:pomo.cycle, running:pomo.running, leftMs:pomoLeftMs() }; } };
 function saveFocusSession(){
   const note=$('#focusNote').value.trim();
   S.focusSessions.push({id:uid('fs'), date:todayKey(), mins:focusDoneMins, note:note});
@@ -2077,7 +2510,7 @@ function checkAlarms(){
   S.alarms.forEach(a=>{ if(a.time===hm && a.firedKey!==todayKey()){ a.firedKey=todayKey(); changed=true; toast('Alarm: '+a.label); if(navigator.vibrate) navigator.vibrate(300); } });
   if(changed) save();
 }
-function renderClockLists(){ renderFocusPresets(); renderFocusList(); renderAlarms(); tickClock(); }
+function renderClockLists(){ renderPomodoro(); renderFocusList(); renderAlarms(); tickClock(); }
 
 /* ================= Muse tab ================= */
 function museAnswerHTML(title, lines){
@@ -2117,7 +2550,7 @@ function buildBriefing(){
   const k=todayKey(); const b=computeBudget(k);
   const L=[];
   L.push('BetterMe briefing — '+fmtDateLong(k));
-  L.push('Day '+Math.max(1,dayNum())+' of '+S.settings.planTotal+'. Goal: '+S.settings.goal);
+  L.push('Day '+dayNumClamped()+' of '+planDaysTotal()+(journeyDone()?' (journey complete)':'')+'. Goal: '+S.settings.goal);
   L.push('');
   L.push('Tasks: '+b.doneCount+' of '+b.given+' done · '+fmtMin(b.still)+' still to spend · '+fmtMin(b.left)+' left in the day.');
   dayTasks(k).forEach(t=>{ L.push(' - ['+(t.status==='done'?'x':t.status==='removed'?'removed':' ')+'] '+t.title+' ('+fmtMin(t.mins)+(t.status==='done'?' · actual '+fmtMin(t.actualMin||0):'')+')'); });
@@ -2125,7 +2558,7 @@ function buildBriefing(){
   L.push(''); L.push('Habits today: '+(hab.length? hab.map(h=>h.name).join(', '):'none logged')+'.');
   const segs=S.checkins.filter(c=>c.date===k);
   if(segs.length){ L.push(''); L.push('Time tracked:'); segs.forEach(c=>L.push(' - '+fmtClock(c.startMin)+' '+c.activity+' ('+fmtMin(segDur(c))+')')); }
-  L.push(''); L.push('Money balance: '+moneyFmt(totalBalance())+'.');
+  if(moneyEnabled()){ L.push(''); L.push('Money balance: '+moneyFmt(totalBalance())+'.'); }
   return L.join('\n');
 }
 /* ================= Muse chat (v2.4) =================
@@ -2497,11 +2930,12 @@ function addMilestone(pid){
 /* ================= trips ================= */
 function renderTrips(){
   const el=$('#tripList'); if(!el) return;
+  const mOn=moneyEnabled();
   el.innerHTML=S.trips.map(t=>{
     const total=t.expenses.reduce((a,e)=>a+(+e.amount||0),0);
-    return '<div class="card"><div class="row"><h3 style="margin:0"><span data-trip-name="'+t.id+'">'+esc(t.name)+'</span></h3>'+pencilHTML("renameTrip('"+t.id+"')")+'<span class="chip right">'+esc(moneyFmt(total))+'</span></div>'+
-      (t.expenses.length? t.expenses.map(e=>'<div class="moneyrow"><span class="grow">'+esc(e.label)+'<br><span class="tiny">'+esc(fmtDateLong(e.date))+'</span></span><span class="amt db">'+esc(moneyFmt(e.amount))+'</span><button class="logbtn" onclick="deleteTripExpense(\''+t.id+'\',\''+e.id+'\')">&#10005;</button></div>').join('') : '<p class="small">No expenses yet.</p>')+
-      '<div class="row" style="margin-top:10px"><input class="grow" id="te-label-'+t.id+'" placeholder="Expense label"><input type="number" id="te-amt-'+t.id+'" placeholder="₹" style="width:96px"><button class="btn small ghost" onclick="addTripExpense(\''+t.id+'\')">Add</button></div>'+
+    return '<div class="card"><div class="row"><h3 style="margin:0"><span data-trip-name="'+t.id+'">'+esc(t.name)+'</span></h3>'+pencilHTML("renameTrip('"+t.id+"')")+(mOn? '<span class="chip right">'+esc(moneyFmt(total))+'</span>' : '')+'</div>'+
+      (mOn? (t.expenses.length? t.expenses.map(e=>'<div class="moneyrow"><span class="grow">'+esc(e.label)+'<br><span class="tiny">'+esc(fmtDateLong(e.date))+'</span></span><span class="amt db">'+esc(moneyFmt(e.amount))+'</span><button class="logbtn" onclick="deleteTripExpense(\''+t.id+'\',\''+e.id+'\')">&#10005;</button></div>').join('') : '<p class="small">No expenses yet.</p>')+
+      '<div class="row" style="margin-top:10px"><input class="grow" id="te-label-'+t.id+'" placeholder="Expense label"><input type="number" id="te-amt-'+t.id+'" placeholder="₹" style="width:96px"><button class="btn small ghost" onclick="addTripExpense(\''+t.id+'\')">Add</button></div>' : '')+
       '<label>Trip journal</label><textarea rows="3" onchange="setTripJournal(\''+t.id+'\',this.value)" placeholder="Notes, memories, what to remember…">'+esc(t.journal||'')+'</textarea>'+
       '<div class="row" style="margin-top:8px"><button class="btn small danger" onclick="deleteTrip(\''+t.id+'\')">Delete trip</button></div></div>';
   }).join('') || '<div class="card"><p class="small" style="margin:0">No trips yet — add your first trip below and track its expenses and journal here.</p></div>';
@@ -2585,12 +3019,33 @@ function importData(ev){
 /* ================= settings ================= */
 function setTheme(v){ S.settings.theme=v; save(); applyTheme(); }
 function setPlanStart(v){ if(v){ S.settings.planStart=v; save(); renderHeader(); } }
-function setPlanTotal(v){ const n=parseInt(v,10); if(n>0){ S.settings.planTotal=n; save(); renderHeader(); } }
+function setPlanDays(v){ const n=parseInt(v,10); if(n>0){ S.settings.planDays=n; save(); renderHeader(); } }
 function setFloor(v){ S.settings.moneyFloor=Math.max(0, parseFloat(v)||0); save(); renderMoney(); }
+/* v2.6: master money switch — hides every money surface without touching
+ * the data (S.money / trip expenses stay exactly as they are). */
+function moneyEnabled(){ return !S.settings || S.settings.moneyEnabled!==false; }
+function applyMoneyVisibility(){
+  const on=moneyEnabled();
+  const mn=$('#moreNavMoney'); if(mn) mn.classList.toggle('hidden', !on);
+  const fig=$('#statsMoneyFig'); if(fig) fig.classList.toggle('hidden', !on);
+  const chip=$('#museMoneyChip'); if(chip) chip.classList.toggle('hidden', !on);
+  const fw=$('#setFloorWrap'); if(fw) fw.classList.toggle('hidden', !on);
+  const tg=$('#setMoneyEnabled'); if(tg) tg.checked=on;
+  if(!on && curTab==='more' && moreSel==='money') showTab('today');
+}
+function setMoneyEnabled(on){
+  S.settings.moneyEnabled=!!on; save();
+  buildNav(); buildDrawer(); applyMoneyVisibility();
+  if(curTab==='stats') renderStats();
+  if(curTab==='more' && moreSel==='trips') renderTrips();
+  toast(on? 'Money features on' : 'Money features off — your money data is kept, just hidden');
+}
+window.bmMoney = { enabled:moneyEnabled };
 function renderSettings(){
   const sp=$('#setPlanStart'); if(sp) sp.value=S.settings.planStart;
-  const st=$('#setPlanTotal'); if(st) st.value=S.settings.planTotal;
+  const st=$('#setPlanDays'); if(st) st.value=planDaysTotal();
   const sf=$('#setFloor'); if(sf) sf.value=S.settings.moneyFloor||0;
+  const me=$('#setMoneyEnabled'); if(me) me.checked=moneyEnabled();
   const th=$('#setTheme'); if(th) th.value=S.settings.theme||'auto';
   const tsx=$('#setTextSize'); if(tsx) tsx.value=S.settings.textSize||'comfortable';
   const nc=$('#navChecklist');
@@ -2625,6 +3080,7 @@ function resetData(){
 /* ================= more / nav ================= */
 let moreSel='money';
 function showMore(m){
+  if(m==='money' && !moneyEnabled()) m='profile'; // v2.6: money master switch
   moreSel=m;
   $$('.morepane').forEach(p=>p.classList.add('hidden'));
   const pane=$('#more-'+m); if(pane) pane.classList.remove('hidden');
@@ -2646,6 +3102,7 @@ let curTab='today';
 function navSelection(){
   const want=(S.settings&&Array.isArray(S.settings.navTabs))? S.settings.navTabs : TABS.map(t=>t.id);
   let sel=TABS.filter(t=>want.indexOf(t.id)>-1);
+  if(!moneyEnabled()) sel=sel.filter(t=>t.id!=='money'); // v2.6: money can never enter the bar while disabled
   if(!sel.length || sel[0].id!=='today') sel=TABS.filter(t=>t.id==='today').concat(sel.filter(t=>t.id!=='today'));
   while(sel.length<3){ const nxt=TABS.find(t=>sel.indexOf(t)===-1); if(!nxt) break; sel.push(nxt); }
   return sel.slice(0,8);
@@ -2693,7 +3150,8 @@ const DRAWER_EXTRA=[
 ];
 function buildDrawer(){
   const el=$('#drawerList'); if(!el) return;
-  el.innerHTML=TABS.concat(DRAWER_EXTRA).map(t=>'<button class="ditem" onclick="goSection(\''+t.id+'\')"><span class="ic">'+t.icon+'</span>'+t.label+'</button>').join('');
+  const items=TABS.concat(DRAWER_EXTRA).filter(t=>t.id!=='money' || moneyEnabled());
+  el.innerHTML=items.map(t=>'<button class="ditem" onclick="goSection(\''+t.id+'\')"><span class="ic">'+t.icon+'</span>'+t.label+'</button>').join('');
 }
 function openDrawer(){ const d=$('#drawer'); if(d){ d.classList.add('open'); d.setAttribute('aria-hidden','false'); } const b=$('#drawerBackdrop'); if(b) b.classList.remove('hidden'); }
 function closeDrawer(){ const d=$('#drawer'); if(d){ d.classList.remove('open'); d.setAttribute('aria-hidden','true'); } const b=$('#drawerBackdrop'); if(b) b.classList.add('hidden'); }
@@ -2774,6 +3232,7 @@ function renderAll(){
   renderHeader(); renderToday(); renderCalendar(); renderHabits(); renderNotesView();
   renderStats(); renderClockLists(); renderBriefing(); renderChat(); renderMoney(); renderFlaws();
   renderRoadmap(); renderTrips(); renderProfile(); renderSettings();
+  applyMoneyVisibility();
 }
 // close any check-in left open on a previous day (at that day's end)
 (function(){ let changed=false;
@@ -2836,6 +3295,35 @@ setInterval(tickStrip,1000); tickStrip();
       .catch(function(){ setStatus('offline — using this device\u2019s data'); });
   }
 
+  /* ---- v2.6: login gate ----
+   * The whole Account & sync card (login, signup, Google button, claim
+   * form, and the logged-in controls) moves into the full-screen gate
+   * while there is no session, and back into Profile once signed in.
+   * The head script adds html.bm-gated before first paint when no token
+   * is stored, so the app shell never flashes for a signed-out visitor. */
+  var bmCardHome = null; // original { parent, next } of the account card
+  function bmShowGate(){
+    document.documentElement.classList.add('bm-gated');
+    var card = document.getElementById('bmAccountCard'), slot = document.getElementById('gateSlot');
+    if(card && slot && card.parentNode !== slot){
+      if(!bmCardHome) bmCardHome = { parent: card.parentNode, next: card.nextSibling };
+      slot.appendChild(card);
+    }
+    var w = document.getElementById('gateWrap'); if(w) w.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+  function bmHideGate(){
+    document.documentElement.classList.remove('bm-gated');
+    var card = document.getElementById('bmAccountCard');
+    if(card && bmCardHome && bmCardHome.parent){
+      if(bmCardHome.next && bmCardHome.next.parentNode === bmCardHome.parent) bmCardHome.parent.insertBefore(card, bmCardHome.next);
+      else bmCardHome.parent.appendChild(card);
+    }
+    var w = document.getElementById('gateWrap'); if(w) w.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+  window.bmShowGate = bmShowGate; window.bmHideGate = bmHideGate;
+
   function bmRenderAccount(){
     var out = document.getElementById('bmLoggedOut'), inn = document.getElementById('bmLoggedIn');
     if(!out || !inn) return;
@@ -2848,7 +3336,15 @@ setInterval(tickStrip,1000); tickStrip();
   function bmClearAuth(){
     token = null; email = null;
     localStorage.removeItem('betterme_token'); localStorage.removeItem('betterme_email'); localStorage.removeItem('betterme_username');
+    /* v2.6: wipe the visible local state back to the blank default, so
+     * the next person on this browser never sees the previous user's
+     * data. Anyone who ever synced has their data safe on the server —
+     * signing back in pulls it down again. A first-time login is NOT
+     * affected: with no prior session there is nothing to clear, and
+     * bmPull still pushes meaningful local data up on first login. */
+    S = defaultState(); dirty = false; localSave(); renderAll();
     bmRenderAccount();
+    bmShowGate();
   }
 
   function bmSetSession(res){
@@ -2856,7 +3352,7 @@ setInterval(tickStrip,1000); tickStrip();
     localStorage.setItem('betterme_token', token); localStorage.setItem('betterme_email', email);
     if(res.username) localStorage.setItem('betterme_username', res.username);
     else localStorage.removeItem('betterme_username');
-    bmRenderAccount(); bmPull();
+    bmRenderAccount(); bmHideGate(); bmPull();
   }
 
   function bmAuth(path){
@@ -2879,6 +3375,7 @@ setInterval(tickStrip,1000); tickStrip();
         bmSetSession(res.d);
         msg.textContent = '';
         toast(isSignup ? 'Account created' : 'Logged in');
+        if(isSignup && typeof showWelcome === 'function') showWelcome(res.d); // v2.5: greeting on NEW accounts only, never on login
       })
       .catch(function(e){ msg.textContent = (e && e.message) ? e.message : 'Could not reach the server. The app still works offline.'; });
   }
@@ -2922,7 +3419,7 @@ setInterval(tickStrip,1000); tickStrip();
     if(msg) msg.textContent = 'Please wait\u2026';
     fetch('/api/auth/claim-username', { method:'POST', headers:{ 'Content-Type':'application/json' },
         body:JSON.stringify({ setupToken:bmSetupToken, username:username, phone:phone }) })
-      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, status:r.status, d:d }; }); })
       .then(function(res){
         if(!res.ok) throw new Error((res.d && (res.d.message || res.d.error)) || 'Could not finish sign-up.');
         bmSetupToken = null;
@@ -2931,6 +3428,7 @@ setInterval(tickStrip,1000); tickStrip();
         if(msg) msg.textContent = '';
         bmSetSession(res.d);
         toast('Account created — welcome');
+        if(res.status === 201 && typeof showWelcome === 'function') showWelcome(res.d); // v2.5: greet only when the claim created/completed the account (201), not the already-claimed login path (200)
       })
       .catch(function(e){ if(msg) msg.textContent = (e && e.message) ? e.message : 'Could not finish sign-up.'; });
   };
@@ -2939,7 +3437,7 @@ setInterval(tickStrip,1000); tickStrip();
   function bmRenderIdentity(){
     var line = document.getElementById('bmUsernameLine');
     var card = document.getElementById('findPeopleCard');
-    if(!token){ if(line) line.classList.add('hidden'); if(card) card.classList.add('hidden'); return; }
+    if(!token){ if(line) line.classList.add('hidden'); if(card) card.classList.add('hidden'); var oc0 = document.getElementById('ownerUsersCard'); if(oc0) oc0.classList.add('hidden'); return; }
     if(card) card.classList.remove('hidden');
     var cached = localStorage.getItem('betterme_username');
     if(line && cached){ line.innerHTML = 'Username: <b>@' + cached + '</b> \u00B7 bound to your account \u2014 it can\u2019t be changed.'; line.classList.remove('hidden'); }
@@ -2947,6 +3445,13 @@ setInterval(tickStrip,1000); tickStrip();
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(me){
         if(!me) return;
+        /* v2.6: the owner panel exists only for the owner account —
+         * /api/me decides (isOwner); everyone else never sees a trace. */
+        var oc = document.getElementById('ownerUsersCard');
+        if(oc){
+          if(me.isOwner){ if(oc.classList.contains('hidden')){ oc.classList.remove('hidden'); bmLoadUsers(); } }
+          else oc.classList.add('hidden');
+        }
         if(me.username) localStorage.setItem('betterme_username', me.username);
         if(line){
           if(me.username){ line.innerHTML = 'Username: <b>@' + me.username + '</b> \u00B7 bound to your account \u2014 it can\u2019t be changed.'; line.classList.remove('hidden'); }
@@ -2955,6 +3460,38 @@ setInterval(tickStrip,1000); tickStrip();
       })
       .catch(function(){ /* offline: cached username line already shown */ });
   }
+
+  /* ---- v2.6: owner users panel (Profile, owner account only) ---- */
+  function bmFmtDay(iso){
+    if(!iso) return '&mdash;';
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return '&mdash;';
+    return d.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+  }
+  window.bmLoadUsers = function(){
+    if(!token) return;
+    var list = document.getElementById('ownerUsersList'), msg = document.getElementById('ouMsg');
+    if(msg) msg.textContent = 'Loading users\u2026';
+    fetch('/api/admin/users', { headers:headers() })
+      .then(function(r){ if(!r.ok) throw new Error('load'); return r.json(); })
+      .then(function(d){
+        var t = d.totals || {};
+        var set = function(id, v){ var el = document.getElementById(id); if(el) el.textContent = (v == null ? 0 : v); };
+        set('ouTotal', t.total); set('ouToday', t.today); set('ouWeek', t.last7d);
+        if(list){
+          var rows = (d.users || []).map(function(u){
+            var title = u.username ? '@' + u.username : (u.email || '—');
+            var sub = [u.username ? u.email : null, u.phone].filter(Boolean).join(' · ');
+            return '<div class="findrow"><span class="grow"><b>' + esc(title) + '</b>' +
+              (sub ? '<br><span class="small">' + esc(sub) + '</span>' : '') + '</span>' +
+              '<span class="small" style="text-align:right">Joined ' + bmFmtDay(u.createdAt) + '<br>Active ' + bmFmtDay(u.lastActive) + '</span></div>';
+          }).join('');
+          list.innerHTML = rows || '<p class="small">No users yet.</p>';
+        }
+        if(msg) msg.textContent = '';
+      })
+      .catch(function(){ if(msg) msg.textContent = 'Could not load users — check connection.'; });
+  };
 
   var bmFindTimer = null;
   window.bmFindPeople = function(){
@@ -2980,7 +3517,7 @@ setInterval(tickStrip,1000); tickStrip();
 
   window.bmLogin = function(){ bmAuth('/api/auth/login'); };
   window.bmSignup = function(){ bmAuth('/api/auth/signup'); };
-  window.bmLogout = function(){ bmClearAuth(); toast('Logged out. Data stays on this device.'); };
+  window.bmLogout = function(){ bmClearAuth(); toast('Logged out. This device was cleared — your data is safe in your account.'); };
   window.bmSyncNow = function(){ bmPull(); if(dirty) setTimeout(bmPush, 300); };
   window.bmExportCloud = function(){
     fetch('/api/export', { headers:headers() })
@@ -3113,6 +3650,7 @@ setInterval(tickStrip,1000); tickStrip();
   bmRenderAccount();
   bmGoogleInit();
   if(token) bmPull();
+  else bmShowGate(); // v2.6: no session — the gate is the only screen
 })();
 </script>
 </body>
