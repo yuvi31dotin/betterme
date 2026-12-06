@@ -13,6 +13,14 @@
  *                      sign-in. If unset, Google sign-in is disabled (501).
  *   ANTHROPIC_API_KEY — (optional, v2.4) enables the Muse-tab chat at
  *                      POST /api/chat. If unset, that route returns 501.
+ *   RESEND_API_KEY — (optional, v2.5) enables the one-time welcome email
+ *                      sent when a new account is created. If unset, no
+ *                      email is sent and signup behaves exactly as before.
+ *   MAIL_FROM    — (optional, v2.5) From address for the welcome email;
+ *                  defaults to 'BetterMe <welcome@yuvi31.in>'.
+ *   OWNER_EMAIL  — (optional, v2.6) the owner's account email. Only that
+ *                  account can read GET /api/admin/users (404 for everyone
+ *                  else) and sees the Users panel in Profile.
  *   AI_MODEL     — (optional, v2.4) chat model override;
  *                  defaults to claude-haiku-4-5-20251001.
  *   PORT         — set automatically by Azure; defaults to 8080 locally
@@ -31,6 +39,10 @@ const { MongoClient, ObjectId } = require('mongodb');
 const PORT = process.env.PORT || 8080;
 const MONGODB_URI = process.env.MONGODB_URI || '';
 const DB_NAME = process.env.MONGODB_DB || 'betterme';
+// v2.6: the owner's account email. Only this account can read
+// GET /api/admin/users, and /api/me reports isOwner for it. While unset,
+// nobody is the owner and the admin route 404s for everyone.
+const OWNER_EMAIL = (process.env.OWNER_EMAIL || '').trim().toLowerCase();
 
 // If JWT_SECRET is missing we fall back to an ephemeral one so the app can
 // still run locally — tokens simply won't survive a restart. Set it in Azure.
@@ -164,6 +176,62 @@ function dupKeyField(err) {
   return null;
 }
 
+/* ---------------- Welcome email (v2.5) ----------------
+ * Fire-and-forget greeting sent ONLY when a brand-new account is created:
+ * a successful email signup, or a successful Google username-claim that
+ * completes a first sign-in. Never sent on login.
+ *
+ * Sent through Resend's HTTP API with the global fetch — no new
+ * dependency. Gated on RESEND_API_KEY: while it is unset this is a silent
+ * no-op. Nothing here is awaited by the auth routes and every failure is
+ * swallowed, so a broken mail provider can never break or delay signup. */
+
+const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
+const MAIL_FROM = process.env.MAIL_FROM || 'BetterMe <welcome@yuvi31.in>';
+
+function sendWelcomeEmail(user) {
+  if (!RESEND_API_KEY) return; // not configured: skip silently
+  try {
+    const email = user && user.email ? String(user.email) : '';
+    const username = user && user.username ? String(user.username) : '';
+    if (!email) return;
+    const who = username ? '@' + username : 'there';
+    const subject = 'Welcome to BetterMe, ' + who;
+    const appUrl = 'https://app.yuvi31.in';
+    const steps = [
+      'Set your goal — one line that points your days.',
+      'Add your first block — one chunk of your day: study, gym, work.',
+      'Add a habit — one small thing to repeat daily and watch the streak grow.',
+    ];
+    const text =
+      'Welcome to BetterMe, ' + who + '\n\n' +
+      'BetterMe is your personal Life OS: daily blocks, habits, time tracking, ' +
+      'money and a long-range roadmap — free, private, and yours.\n\n' +
+      'Your first 3 steps:\n' +
+      steps.map((s, i) => (i + 1) + '. ' + s).join('\n') + '\n\n' +
+      'Open your Life OS: ' + appUrl + '\n\n' +
+      '— Yuvraj Gupta, developer of BetterMe\n';
+    const html =
+      '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#232320;line-height:1.6">' +
+      '<h1 style="font-size:22px;margin:0 0 12px">Welcome to BetterMe, ' + who + '</h1>' +
+      '<p style="margin:0 0 16px">BetterMe is your personal Life OS: daily blocks, habits, time tracking, money and a long-range roadmap — free, private, and yours.</p>' +
+      '<p style="margin:0 0 8px"><b>Your first 3 steps:</b></p>' +
+      '<ol style="margin:0 0 20px;padding-left:20px">' +
+      steps.map((s) => '<li style="margin-bottom:6px">' + s + '</li>').join('') +
+      '</ol>' +
+      '<p style="margin:0 0 20px"><a href="' + appUrl + '" style="display:inline-block;background:#1A1A1A;color:#ffffff;text-decoration:none;font-weight:bold;padding:11px 22px;border-radius:999px">Open your Life OS</a></p>' +
+      '<p style="margin:0;color:#676761">— Yuvraj Gupta, developer of BetterMe</p>' +
+      '</div>';
+    fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: MAIL_FROM, to: email, subject, html, text }),
+    }).catch(() => { /* fire-and-forget: a failed send is dropped, never surfaced */ });
+  } catch (err) {
+    /* never let the greeting break signup */
+  }
+}
+
 /* ---------------- Auth ---------------- */
 
 app.post('/api/auth/signup', withDb, async (req, res) => {
@@ -196,6 +264,7 @@ app.post('/api/auth/signup', withDb, async (req, res) => {
     };
     const result = await req.db.collection('users').insertOne(user);
     user._id = result.insertedId;
+    sendWelcomeEmail(user); // v2.5: one-time greeting for a brand-new account (fire-and-forget)
     res.status(201).json({ token: signToken(user), email: user.email, username: user.username, phone: user.phone, plan: user.plan });
   } catch (err) {
     const dup = dupKeyField(err);
@@ -234,7 +303,62 @@ app.get('/api/me', withDb, requireAuth, async (req, res) => {
     plan: user.plan || 'free',
     settings: user.settings || {},
     createdAt: user.createdAt,
+    isOwner: !!OWNER_EMAIL && String(user.email || '').toLowerCase() === OWNER_EMAIL, // v2.6
   });
+});
+
+/* ---------------- Owner admin (v2.6) ----------------
+ * GET /api/admin/users — the owner's user list. Deliberately
+ * indistinguishable from a missing route for everyone else: without a
+ * valid session it is the usual 401, and for any signed-in account whose
+ * email is not OWNER_EMAIL (or while OWNER_EMAIL is unset) it is a 404.
+ * lastActive is the user's state document updatedAt (stamped by every
+ * PUT /api/state), falling back to the account's createdAt. */
+
+app.get('/api/admin/users', withDb, requireAuth, async (req, res) => {
+  try {
+    if (!OWNER_EMAIL) return res.status(404).json({ error: 'Not found.' });
+    const me = await req.db.collection('users').findOne(
+      { _id: new ObjectId(req.user.id) },
+      { projection: { email: 1 } }
+    );
+    if (!me || String(me.email || '').toLowerCase() !== OWNER_EMAIL) {
+      return res.status(404).json({ error: 'Not found.' });
+    }
+    const usersCol = req.db.collection('users');
+    const now = new Date();
+    const startToday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const start7d = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
+    const [total, today, last7d, users, states] = await Promise.all([
+      usersCol.countDocuments({}),
+      usersCol.countDocuments({ createdAt: { $gte: startToday } }),
+      usersCol.countDocuments({ createdAt: { $gte: start7d } }),
+      usersCol.find({}, { projection: { username: 1, email: 1, phone: 1, createdAt: 1 } })
+        .sort({ createdAt: -1 })
+        .limit(500)
+        .toArray(),
+      req.db.collection('states').find({}, { projection: { updatedAt: 1 } }).toArray(),
+    ]);
+    const activeBy = {};
+    states.forEach((s) => { if (s && s.updatedAt) activeBy[String(s._id)] = s.updatedAt; });
+    res.json({
+      totals: { total, today, last7d },
+      users: users.map((u) => {
+        const created = u.createdAt ? new Date(u.createdAt) : null;
+        const active = activeBy[String(u._id)] ? new Date(activeBy[String(u._id)]) : created;
+        return {
+          username: u.username || null,
+          email: u.email,
+          phone: u.phone || null,
+          createdAt: created ? created.toISOString() : null,
+          lastActive: active ? active.toISOString() : null,
+        };
+      }),
+    });
+  } catch (err) {
+    console.error('[betterme] admin users failed:', err.message);
+    res.status(500).json({ error: 'Could not load users.' });
+  }
 });
 
 /* ---------------- Username availability + people search (v2.4) ---------------- */
@@ -485,6 +609,7 @@ app.post('/api/auth/claim-username', withDb, async (req, res) => {
       );
       user.username = username; user.phone = phone;
     }
+    sendWelcomeEmail(user); // v2.5: claim completed a first sign-in — greet once (fire-and-forget)
     res.status(201).json({ token: signToken(user), email: user.email, username: user.username, phone: user.phone, plan: user.plan || 'free' });
   } catch (err) {
     const dup = dupKeyField(err);
