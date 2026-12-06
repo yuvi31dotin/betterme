@@ -170,6 +170,12 @@ input.mins{width:70px; padding:5px 8px; font-size:14px; border-radius:9px}
 .calday.today{border-color:var(--accent); border-width:2px}
 .calday.sel{background:var(--accent); color:var(--accent-text)} .calday.sel .dt{color:var(--accent-text)}
 .calday.dim{opacity:.38}
+.calday .nd{height:6px; margin-top:2px}
+.calday .nd i{display:block; width:6px; height:6px; border-radius:50%; background:var(--accent); margin:0 auto}
+.calday.sel .nd i{background:var(--accent-text)}
+/* v2.6.2: section headings inside the calendar day sheet */
+.sheetsec{margin:16px 0 6px; font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted)}
+.sheetsec:first-child{margin-top:0}
 /* notes tree */
 .note{border-left:2px solid var(--line); padding:2px 0 2px 12px; margin:6px 0 6px 2px}
 .note .nhead{display:flex; gap:8px; align-items:flex-start}
@@ -239,8 +245,6 @@ button.ditem{display:flex; align-items:center; gap:12px; width:100%; appearance:
 button.ditem:last-child{border-bottom:0}
 button.ditem .ic{width:23px; text-align:center; flex:none}
 button.ditem:active{background:var(--heat0)}
-.aboutphoto{width:100%; height:auto; display:block; border-radius:14px; margin:0 0 13px}
-.qrimg{display:block; width:min(238px,72vw); height:auto; margin:12px auto 4px; border-radius:14px; border:1px solid var(--line)}
 .avatarwrap{display:flex; gap:14px; align-items:center}
 .avatar{width:76px; height:76px; border-radius:50%; object-fit:cover; border:2px solid var(--line); flex:none; background:var(--card-solid)}
 .avatarph{width:76px; height:76px; border-radius:50%; border:2px dashed var(--line); display:flex; align-items:center; justify-content:center; font-size:27px; color:var(--muted); flex:none}
@@ -367,7 +371,6 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
 .welcome .wlogo{width:72px; height:72px; border-radius:18px}
 .welcome .wmsg{margin:10px 0 0; line-height:1.55}
 .welcome .wdevrow{display:flex; align-items:center; justify-content:center; gap:11px; margin:16px 0 2px}
-.welcome .wdev{width:52px; height:52px; border-radius:50%; object-fit:cover; border:2px solid var(--line)}
 /* ===== v2.6: Pomodoro ===== */
 .pomowrap{position:relative; width:200px; height:200px; margin:6px auto 0}
 .pomoring{display:block; transform:rotate(-90deg)}
@@ -393,6 +396,20 @@ textarea.inlineed{font:inherit; padding:6px 8px; border-radius:9px; width:100%}
 html.bm-gated header.topbar, html.bm-gated main, html.bm-gated nav.pill, html.bm-gated footer, html.bm-gated #drawer, html.bm-gated #drawerBackdrop{display:none !important}
 .gatewrap{position:fixed; inset:0; z-index:75; overflow-y:auto; background:var(--bg); display:flex; padding:22px 14px}
 .gateinner{width:100%; max-width:460px; margin:auto}
+/* ===== v2.7: friendly auth — one calm card, three steps (main / code / claim) ===== */
+.gateheadline{font-size:24px; font-weight:800; text-align:center; margin:10px 0 4px; letter-spacing:-.01em}
+.gatesub{text-align:center; margin:0 auto 10px; max-width:350px; line-height:1.55}
+.authdivider{display:flex; align-items:center; gap:12px; margin:16px 0 4px; color:var(--muted); font-size:12.5px}
+.authdivider:before,.authdivider:after{content:''; flex:1; border-top:1px solid var(--line)}
+.authprimary{width:100%; padding:13px 16px; font-size:16px; border-radius:14px; font-weight:700}
+.pwwrap{position:relative}
+.pwwrap input{padding-right:48px}
+.pweye{position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; font-size:17px; line-height:1; padding:7px; cursor:pointer; opacity:.75}
+.codeinput{font-size:22px; letter-spacing:.35em; text-align:center; font-weight:700}
+.linkbtn{background:none; border:none; color:var(--text); font:inherit; font-weight:600; text-decoration:underline; cursor:pointer; padding:0}
+.linkbtn:disabled{color:var(--muted); text-decoration:none; cursor:default}
+#googleBtn{display:flex; justify-content:center}
+#bmLoggedOut a{color:var(--text); font-weight:600}
 .daypick{display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line); border-radius:999px; padding:5px 10px; font-size:13px; font-weight:600; cursor:pointer}
 .daypick input{margin:0}
 
@@ -548,7 +565,7 @@ html.bm-gated header.topbar, html.bm-gated main, html.bm-gated nav.pill, html.bm
         <button class="btn small ghost right" onclick="calToday()">Today</button>
       </div>
       <div class="calgrid" id="calGrid"></div>
-      <p class="small" style="margin-bottom:0">Numbers under a date = tasks done / given that day. Tap a day to see its plan and report. Past days are frozen &mdash; read-only.</p>
+      <p class="small" style="margin-bottom:0">Numbers under a date = tasks done / given that day; a dot means the day has a note. Tap a day for its summary and note. Past days&rsquo; tasks are frozen &mdash; notes can be added or edited any time.</p>
     </div>
     <div class="card" id="calDayCard">
       <h3 style="margin-top:0" id="calDayTitle">Day detail</h3>
@@ -855,34 +872,42 @@ html.bm-gated header.topbar, html.bm-gated main, html.bm-gated nav.pill, html.bm
       <h3>Account &amp; sync</h3>
       <div class="card" id="bmAccountCard">
         <div id="bmLoggedOut">
-          <div style="text-align:center; margin:2px 0 10px"><img src="logo.png" alt="BetterMe logo" style="width:64px; height:64px; border-radius:16px" onerror="__imgLogoErr(this)"></div>
-          <p class="small" style="margin-top:0">Create a free account to sync BetterMe across your phone and laptop. No account? The app still works fully on this device &mdash; your data stays in this browser.</p>
-          <div id="googleBtnWrap" class="hidden" style="margin:12px 0">
-            <div id="googleBtn"></div>
-            <p class="small" style="margin-top:8px">or continue with email &amp; password:</p>
+          <!-- v2.7: three calm steps inside one card — #bmMain (email +
+               password), #bmVerify (6-digit code), #bmClaim (username).
+               Only one is visible at a time; bmShowAuthScreen swaps them. -->
+          <div id="bmMain">
+            <div style="text-align:center; margin:2px 0 4px"><img src="logo.png" alt="BetterMe logo" style="width:72px; height:72px; border-radius:18px" onerror="__imgLogoErr(this)"></div>
+            <h2 class="gateheadline">Your day, proven.</h2>
+            <p class="small gatesub">Daily blocks, honest habits and a report you can&rsquo;t fake &mdash; synced across your phone and laptop. Free.</p>
+            <div id="googleBtnWrap" class="hidden">
+              <div id="googleBtn"></div>
+              <div class="authdivider"><span>or</span></div>
+            </div>
+            <label>Email</label><input type="email" id="bmEmail" placeholder="you@example.com" autocomplete="email">
+            <label>Password</label>
+            <div class="pwwrap"><input type="password" id="bmPass" placeholder="Password (min 8 characters)" autocomplete="new-password"><button type="button" class="pweye" id="bmPassEye" onclick="bmTogglePass()" aria-label="Show or hide password">&#128065;</button></div>
+            <div style="margin-top:16px"><button class="btn authprimary" id="bmPrimaryBtn" onclick="bmPrimary()">Create account</button></div>
+            <p class="small" id="bmAuthMsg"></p>
+            <p class="small" style="text-align:center; margin-bottom:0"><a href="#" id="bmModeToggle" onclick="return bmToggleMode()">Already have an account? Log in</a></p>
           </div>
-          <label>Email</label><input type="email" id="bmEmail" placeholder="Email" autocomplete="email">
-          <label>Password</label><input type="password" id="bmPass" placeholder="Password (min 8 characters)" autocomplete="current-password">
-          <label>Username (new accounts only)</label>
-          <input id="bmUsername" placeholder="e.g. yuvi.codes" autocomplete="username" autocapitalize="none" oninput="bmCheckUsername()">
-          <p class="small" id="bmUserHint" style="margin:2px 0 0"></p>
-          <label>Phone (new accounts only)</label>
-          <input type="tel" id="bmPhone" placeholder="10-digit mobile number" autocomplete="tel">
-          <p class="small">Your username is yours forever &mdash; it cannot be changed once the account is made.</p>
-          <div class="row" style="margin-top:12px">
-            <button class="btn small" onclick="bmLogin()">Log in</button>
-            <button class="btn small ghost" onclick="bmSignup()">Create account</button>
+          <div id="bmVerify" class="hidden">
+            <h2 class="gateheadline" style="font-size:21px">Check your email</h2>
+            <p class="small gatesub">We sent a 6-digit code to <b id="bmVerifyEmail"></b>. Enter it below &mdash; it expires in 10 minutes.</p>
+            <label>Verification code</label>
+            <input id="bmCode" class="codeinput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+            <div style="margin-top:16px"><button class="btn authprimary" onclick="bmVerifyCode()">Verify</button></div>
+            <p class="small" id="bmVerifyMsg"></p>
+            <p class="small" style="text-align:center; margin-bottom:0"><button type="button" class="linkbtn" id="bmResendBtn" onclick="bmResendCode()">Resend code</button> &nbsp;&middot;&nbsp; <a href="#" onclick="return bmBackToMain()">Use a different email</a></p>
           </div>
-          <p class="small" id="bmAuthMsg"></p>
-          <div id="bmClaim" class="hidden" style="margin-top:14px; border-top:1px solid var(--line); padding-top:12px">
-            <h3 style="margin-top:0">Pick your username</h3>
-            <p class="small">One last step for Google sign-in: choose the username your account will keep forever, and add your phone number.</p>
+          <div id="bmClaim" class="hidden">
+            <h2 class="gateheadline" style="font-size:21px">Pick your username</h2>
+            <p class="small gatesub">One last step: choose the username your account will keep forever &mdash; it can&rsquo;t be changed later.</p>
             <label>Username</label>
             <input id="bmClaimUsername" placeholder="e.g. yuvi.codes" autocomplete="username" autocapitalize="none" oninput="bmCheckClaimUsername()">
             <p class="small" id="bmClaimHint" style="margin:2px 0 0"></p>
-            <label>Phone</label>
-            <input type="tel" id="bmClaimPhone" placeholder="10-digit mobile number" autocomplete="tel">
-            <div class="row" style="margin-top:12px"><button class="btn small" onclick="bmClaimUsername()">Finish sign-up</button></div>
+            <label>Phone <span style="font-weight:400">(optional)</span></label>
+            <input type="tel" id="bmClaimPhone" placeholder="Mobile number (optional)" autocomplete="tel">
+            <div style="margin-top:16px"><button class="btn authprimary" onclick="bmClaimUsername()">Start</button></div>
             <p class="small" id="bmClaimMsg"></p>
           </div>
         </div>
@@ -958,21 +983,13 @@ html.bm-gated header.topbar, html.bm-gated main, html.bm-gated nav.pill, html.bm
     <!-- ABOUT -->
     <div class="morepane hidden" id="more-about">
       <div class="card">
-        <img class="aboutphoto" src="about-photo.jpg" alt="Yuvraj Gupta, developer of BetterMe" onerror="__imgHideErr(this)">
         <div class="row"><img src="logo.png" alt="" style="width:38px; height:38px; border-radius:10px" onerror="__imgLogoErr(this)"><h3 style="margin:0">About BetterMe</h3></div>
         <p class="small">A personal Life OS: habits, daily blocks, time tracking, money and a long-range roadmap. Free, private, offline-first &mdash; your data stays yours.</p>
         <p><b>Developed by Yuvraj Gupta</b></p>
         <div>
           <a class="pill-link" href="https://www.linkedin.com/in/yuvraj3101/" target="_blank" rel="noopener">LinkedIn</a>
-          <a class="pill-link" href="https://www.instagram.com/yuv.i.31/" target="_blank" rel="noopener">Instagram</a>
           <a class="pill-link" href="https://github.com/yuvi31dotin" target="_blank" rel="noopener">GitHub</a>
         </div>
-      </div>
-      <div class="card">
-        <h3 style="margin-top:0">Support BetterMe</h3>
-        <p class="small">If BetterMe helps you, you can support its development:</p>
-        <img class="qrimg" src="support-qr.png" alt="UPI QR code — scan to support BetterMe" onerror="__imgHideErr(this)">
-        <p style="text-align:center">UPI: <b>yuvrajguptait@oksbi</b></p>
       </div>
     </div>
 
@@ -1050,7 +1067,7 @@ html.bm-gated header.topbar, html.bm-gated main, html.bm-gated nav.pill, html.bm
     <img class="wlogo" src="logo.png" alt="BetterMe logo" onerror="__imgLogoErr(this)">
     <h2 id="welcomeTitle" style="margin:14px 0 0">Welcome to BetterMe</h2>
     <p class="wmsg">I built BetterMe to turn daily effort into visible proof. Your Life OS starts blank &mdash; make it yours.</p>
-    <div class="wdevrow"><img class="wdev" src="about-photo.jpg" alt="Yuvraj Gupta, developer of BetterMe" onerror="__imgHideErr(this)"><span class="small" style="text-align:left">&mdash; Yuvraj Gupta, developer</span></div>
+    <div class="wdevrow"><span class="small" style="text-align:left">&mdash; Yuvraj Gupta, developer</span></div>
     <button class="btn" onclick="bmDismissWelcome()" style="margin-top:16px">Start setting up &rarr;</button>
   </div>
 </div>
@@ -1812,7 +1829,8 @@ function dayCounts(k){ const ts=dayTasks(k); return { given:ts.length, done:ts.f
 function calCell(k, dim){
   const c=dayCounts(k); const d=parseKey(k);
   const cls='calday'+(k===todayKey()?' today':'')+(k===calSel?' sel':'')+(dim?' dim':'');
-  return '<button class="'+cls+'" onclick="calPick(\''+k+'\')"><div class="dn">'+d.getDate()+'</div><div class="dt">'+(c.given? c.done+'/'+c.given : '·')+'</div></button>';
+  const nd=(S.dayNotes&&S.dayNotes[k])? '<div class="nd"><i></i></div>' : '<div class="nd"></div>';
+  return '<button class="'+cls+'" onclick="calDayOpen(\''+k+'\')"><div class="dn">'+d.getDate()+'</div><div class="dt">'+(c.given? c.done+'/'+c.given : '·')+'</div>'+nd+'</button>';
 }
 function renderCalendar(){
   const grid=$('#calGrid'); if(!grid) return;
@@ -1843,6 +1861,72 @@ function renderCalendar(){
     if(calSel>todayKey()) db.innerHTML='<p class="small">This day has not started yet. Its blocks will be generated from your schedule template on the day.</p>';
     else db.innerHTML=reportHTML(calSel);
   }
+}
+
+/* ================= calendar day sheet (v2.6.2) =================
+ * Tapping any date (month or week view) opens one sheet IN PLACE with
+ * two sections: the day's summary (read-only) and its note (editable).
+ * The summary reuses reportHTML() for tasks/habits/Pomodoro so its
+ * numbers always match the Daily Report; check-in time and money are
+ * computed with the same rules periodMetrics() uses. Notes live in
+ * S.dayNotes — the same store as Today's strip note — and, unlike
+ * tasks, are NOT frozen on past dates. */
+function fmtDateFull(k){ return parseKey(k).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }
+function trackedMinOn(k){
+  let t=0;
+  S.checkins.forEach(c=>{ if(c.date===k){ const end=c.endMin!=null? c.endMin : (k===todayKey()? nowMin() : 1439); t+=Math.max(0, end-c.startMin); } });
+  return t;
+}
+function daySummaryHTML(k){
+  if(k>todayKey()){
+    const dow=parseKey(k).getDay();
+    const plan=S.template.filter(t=>!Array.isArray(t.days) || t.days.indexOf(dow)>-1);
+    let html='';
+    if(plan.length){
+      html+='<p class="small" style="margin-bottom:4px">Planned from your schedule template:</p>'+
+        plan.map(t=>'<div class="seg"><span class="grow"><b>'+esc(t.title)+'</b><br><span class="tm">Planned</span></span><span class="tabnum">'+esc(fmtMin(t.mins))+' · '+esc(fmtClock(startToMin(t.start)))+'</span></div>').join('');
+    }else{
+      html+='<p class="small">No blocks are scheduled for this weekday in your schedule template.</p>';
+    }
+    return html+'<p class="small" style="margin-top:6px">No record yet — this day has not happened.</p>';
+  }
+  const ts=dayTasks(k);
+  const tracked=trackedMinOn(k);
+  const hab=habitsOn(k);
+  const pd=(S.pomodoros&&S.pomodoros[k])||null;
+  const mOn=moneyEnabled();
+  let mIn=0, mOut=0;
+  if(mOn) S.money.entries.forEach(e=>{ if(e.date===k){ if(e.type==='credit') mIn+=(+e.amount||0); else mOut+=(+e.amount||0); } });
+  const has = ts.length>0 || tracked>0 || hab.length>0 || (pd&&pd.sessions>0) || (mOn&&(mIn>0||mOut>0));
+  if(!has) return '<p class="small">Nothing recorded for this day.</p>';
+  let html='';
+  if(ts.length) html+=reportHTML(k);
+  else{
+    if(hab.length) html+='<p class="small" style="margin-top:2px">Habits followed: '+hab.map(h=>esc(h.name)).join(', ')+'.</p>';
+    if(pd&&pd.sessions>0) html+='<p class="small" style="margin-top:2px">Focus (Pomodoro): '+pd.sessions+' session'+(pd.sessions===1?'':'s')+' · '+pd.focusMinutes+' focus minutes.</p>';
+  }
+  if(tracked>0) html+='<p class="small" style="margin-top:2px">Time tracked (check-ins): '+esc(fmtMin(tracked))+'.</p>';
+  if(mOn&&(mIn>0||mOut>0)) html+='<p class="small" style="margin-top:2px">Money: '+esc(moneyFmt(mIn))+' in · '+esc(moneyFmt(mOut))+' out.</p>';
+  return html;
+}
+let calNoteKey=null;
+function calDayOpen(k){
+  calSel=k; renderCalendar();
+  calNoteKey=k;
+  const note=(S.dayNotes&&S.dayNotes[k])||'';
+  openSheet(fmtDateFull(k),
+    '<h4 class="sheetsec">Day summary</h4><div>'+daySummaryHTML(k)+'</div>'+
+    '<h4 class="sheetsec">Note for this day</h4>'+
+    '<textarea id="calDayNote" rows="3" placeholder="Write a note for this day…" onblur="saveCalDayNote(true)">'+esc(note)+'</textarea>'+
+    '<div class="row" style="margin-top:12px"><button class="btn small" onclick="saveCalDayNote(false)">Save note</button><button class="btn small ghost" onclick="closeSheet()">Close</button></div>');
+}
+function saveCalDayNote(quiet){
+  const ta=$('#calDayNote'); if(!ta||!calNoteKey) return;
+  if(!S.dayNotes) S.dayNotes={};
+  const v=ta.value.trim();
+  if(v) S.dayNotes[calNoteKey]=v; else delete S.dayNotes[calNoteKey];
+  save(); renderCalendar(); renderStripNote();
+  if(!quiet) toast('Note saved');
 }
 
 /* ================= habits ================= */
@@ -3358,6 +3442,7 @@ setInterval(tickStrip,1000); tickStrip();
     }
     var w = document.getElementById('gateWrap'); if(w) w.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
+    bmShowAuthScreen('main'); // v2.7: the gate always opens on step 1
   }
   function bmHideGate(){
     document.documentElement.classList.remove('bm-gated');
@@ -3391,6 +3476,7 @@ setInterval(tickStrip,1000); tickStrip();
      * bmPull still pushes meaningful local data up on first login. */
     S = defaultState(); dirty = false; localSave(); renderAll();
     bmRenderAccount();
+    bmSetMode('login'); // v2.7: after a logout/expiry the form defaults to Log in
     bmShowGate();
   }
 
@@ -3402,30 +3488,146 @@ setInterval(tickStrip,1000); tickStrip();
     bmRenderAccount(); bmHideGate(); bmPull();
   }
 
+  /* ---- v2.7: friendly auth — three steps, one card ----
+   * Step 1 (#bmMain): email + password only, one primary button whose
+   * label follows the mode (Create account ⇄ Log in, toggled by the
+   * link under it). Step 2 (#bmVerify): the 6-digit email code, shown
+   * after a signup when the server runs verification, or when a login
+   * answers email_not_verified. Step 3 (#bmClaim): username (+ optional
+   * phone), shown whenever the server hands back a setup token. All
+   * error text is plain language — raw server codes never reach the UI. */
+  var bmMode = 'signup';
+  var bmPendingEmail = '';
+  var bmEmailVerification = false; // mirrored from /api/config in bmGoogleInit
+
+  function bmShowAuthScreen(name){
+    var m = document.getElementById('bmMain'), v = document.getElementById('bmVerify'), c = document.getElementById('bmClaim');
+    if(m) m.classList.toggle('hidden', name !== 'main');
+    if(v) v.classList.toggle('hidden', name !== 'verify');
+    if(c) c.classList.toggle('hidden', name !== 'claim');
+  }
+
+  function bmSetMode(mode){
+    bmMode = mode;
+    var btn = document.getElementById('bmPrimaryBtn'), tog = document.getElementById('bmModeToggle'), pw = document.getElementById('bmPass');
+    if(btn) btn.textContent = mode === 'signup' ? 'Create account' : 'Log in';
+    if(tog) tog.textContent = mode === 'signup' ? 'Already have an account? Log in' : 'New here? Create account';
+    if(pw) pw.setAttribute('autocomplete', mode === 'signup' ? 'new-password' : 'current-password');
+    var msg = document.getElementById('bmAuthMsg'); if(msg) msg.textContent = '';
+  }
+  window.bmToggleMode = function(){ bmSetMode(bmMode === 'signup' ? 'login' : 'signup'); return false; };
+  window.bmBackToMain = function(){ bmShowAuthScreen('main'); return false; };
+  window.bmTogglePass = function(){
+    var pw = document.getElementById('bmPass'), eye = document.getElementById('bmPassEye');
+    if(!pw) return;
+    var show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    if(eye) eye.innerHTML = show ? '&#128584;' : '&#128065;';
+  };
+  window.bmPrimary = function(){ bmAuth(bmMode === 'signup' ? '/api/auth/signup' : '/api/auth/login'); };
+
+  // Server errors arrive either as a plain sentence (show it) or as a
+  // machine code like 'username_taken' (never show those raw).
+  function bmFriendlyError(d){
+    if(!d) return 'Something went wrong. Try again.';
+    if(d.message) return d.message;
+    var e = String(d.error || '');
+    if(!e || e.indexOf('_') > -1 || e === 'email_not_verified') return 'Something went wrong. Try again.';
+    return e;
+  }
+
   function bmAuth(path){
-    var em = document.getElementById('bmEmail').value.trim();
+    var em = (document.getElementById('bmEmail').value || '').trim();
     var pw = document.getElementById('bmPass').value;
     var msg = document.getElementById('bmAuthMsg');
     var isSignup = path.indexOf('signup') > -1;
-    var body = { email:em, password:pw };
-    if(isSignup){
-      body.username = (document.getElementById('bmUsername').value || '').trim().toLowerCase();
-      body.phone = (document.getElementById('bmPhone').value || '').trim();
-      if(!body.username){ msg.textContent = 'Pick a username — every account needs one, and it can never be changed.'; return; }
-      if(!body.phone){ msg.textContent = 'Add your phone number — it is bound to your account.'; return; }
-    }
+    if(!em){ msg.textContent = 'Enter your email address.'; return; }
+    if(!pw){ msg.textContent = 'Enter your password.'; return; }
+    if(isSignup && pw.length < 8){ msg.textContent = 'Password must be at least 8 characters.'; return; }
     msg.textContent = 'Please wait\u2026';
-    fetch(path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) })
-      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, d:d }; }); })
+    fetch(path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ email:em, password:pw }) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, status:r.status, d:d }; }); })
       .then(function(res){
-        if(!res.ok) throw new Error((res.d && (res.d.message || res.d.error)) || 'Something went wrong.');
+        if(res.status === 403 && res.d && res.d.error === 'email_not_verified'){
+          bmPendingEmail = res.d.email || em;
+          bmShowVerifyScreen('Your email isn\u2019t verified yet. Enter the code we sent you \u2014 or resend a fresh one below.');
+          return;
+        }
+        if(!res.ok) throw new Error(bmFriendlyError(res.d));
+        if(res.d.needsVerification){ // v2.7: account created, pending the code
+          bmPendingEmail = res.d.email || em;
+          bmShowVerifyScreen('');
+          return;
+        }
+        if(res.d.needsUsername && res.d.setupToken){ // account still owes a username
+          msg.textContent = '';
+          bmShowClaim(res.d.setupToken);
+          return;
+        }
         bmSetSession(res.d);
         msg.textContent = '';
         toast(isSignup ? 'Account created' : 'Logged in');
         if(isSignup && typeof showWelcome === 'function') showWelcome(res.d); // v2.5: greeting on NEW accounts only, never on login
       })
-      .catch(function(e){ msg.textContent = (e && e.message) ? e.message : 'Could not reach the server. The app still works offline.'; });
+      .catch(function(e){ msg.textContent = (e && e.message) ? e.message : 'Could not reach the server. Check your connection and try again.'; });
   }
+
+  /* ---- v2.7: step 2 — the 6-digit code ---- */
+  var bmResendLeft = 0, bmResendIv = null;
+  function bmStartResendCountdown(sec){
+    bmResendLeft = sec;
+    if(bmResendIv) clearInterval(bmResendIv);
+    var tick = function(){
+      var btn = document.getElementById('bmResendBtn');
+      if(!btn){ if(bmResendIv){ clearInterval(bmResendIv); bmResendIv = null; } return; }
+      if(bmResendLeft > 0){ btn.disabled = true; btn.textContent = 'Resend code (' + bmResendLeft + 's)'; bmResendLeft--; }
+      else { btn.disabled = false; btn.textContent = 'Resend code'; if(bmResendIv){ clearInterval(bmResendIv); bmResendIv = null; } }
+    };
+    tick();
+    bmResendIv = setInterval(tick, 1000);
+  }
+  function bmShowVerifyScreen(note){
+    var emEl = document.getElementById('bmVerifyEmail'); if(emEl) emEl.textContent = bmPendingEmail || '';
+    var code = document.getElementById('bmCode'); if(code) code.value = '';
+    var msg = document.getElementById('bmVerifyMsg'); if(msg) msg.textContent = note || '';
+    bmShowAuthScreen('verify');
+    bmStartResendCountdown(60); // a code was just sent — resend unlocks in a minute
+  }
+  window.bmVerifyCode = function(){
+    var msg = document.getElementById('bmVerifyMsg');
+    var code = (document.getElementById('bmCode').value || '').trim();
+    if(!/^\d{6}$/.test(code)){ if(msg) msg.textContent = 'Enter the 6-digit code from your email.'; return; }
+    if(msg) msg.textContent = 'Checking\u2026';
+    fetch('/api/auth/verify', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ email:bmPendingEmail, code:code }) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, status:r.status, d:d }; }); })
+      .then(function(res){
+        if(!res.ok) throw new Error(bmFriendlyError(res.d));
+        if(bmResendIv){ clearInterval(bmResendIv); bmResendIv = null; }
+        if(res.d.needsUsername && res.d.setupToken){ bmShowClaim(res.d.setupToken); return; }
+        bmSetSession(res.d);
+        if(msg) msg.textContent = '';
+        toast('Email verified \u2014 welcome to BetterMe');
+      })
+      .catch(function(e){ if(msg) msg.textContent = (e && e.message) ? e.message : 'Verification failed. Try again.'; });
+  };
+  window.bmResendCode = function(){
+    var msg = document.getElementById('bmVerifyMsg');
+    if(msg) msg.textContent = 'Sending a new code\u2026';
+    fetch('/api/auth/resend', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ email:bmPendingEmail }) })
+      .then(function(r){ return r.json().then(function(d){ return { ok:r.ok, status:r.status, d:d }; }); })
+      .then(function(res){
+        if(res.status === 429){
+          var wait = (res.d && res.d.retryAfter) || 60;
+          if(msg) msg.textContent = 'A code was just sent \u2014 wait ' + wait + ' seconds, then resend.';
+          bmStartResendCountdown(wait);
+          return;
+        }
+        if(!res.ok) throw new Error(bmFriendlyError(res.d));
+        if(msg) msg.textContent = 'A new code is on its way to ' + bmPendingEmail + '.';
+        bmStartResendCountdown(60);
+      })
+      .catch(function(e){ if(msg) msg.textContent = (e && e.message) ? e.message : 'Could not send a new code.'; });
+  };
 
   /* ---- v2.4: live username availability (signup + Google claim forms) ---- */
   var bmCheckTimers = {};
@@ -3444,25 +3646,23 @@ setInterval(tickStrip,1000); tickStrip();
         .catch(function(){ hint.textContent = ''; });
     }, 350);
   }
-  window.bmCheckUsername = function(){ bmCheckInto('bmUsername', 'bmUserHint'); };
   window.bmCheckClaimUsername = function(){ bmCheckInto('bmClaimUsername', 'bmClaimHint'); };
 
-  /* ---- v2.4: finishing a first Google sign-in (username claim) ---- */
+  /* ---- v2.4 + v2.7: finishing account creation (username claim) ----
+   * Reached from a first Google sign-in, from email verification, or
+   * from a signup/login that still owes a username — always via a
+   * server-issued setup token. Phone is optional since v2.7. */
   var bmSetupToken = null;
   function bmShowClaim(setupToken){
     bmSetupToken = setupToken;
-    var claim = document.getElementById('bmClaim');
-    if(claim) claim.classList.remove('hidden');
-    var msg = document.getElementById('bmAuthMsg');
-    if(msg) msg.textContent = 'Almost there — pick your username to finish.';
+    bmShowAuthScreen('claim');
   }
   window.bmClaimUsername = function(){
     var msg = document.getElementById('bmClaimMsg');
     var username = (document.getElementById('bmClaimUsername').value || '').trim().toLowerCase();
     var phone = (document.getElementById('bmClaimPhone').value || '').trim();
-    if(!bmSetupToken){ if(msg) msg.textContent = 'Sign in with Google again to restart this step.'; return; }
+    if(!bmSetupToken){ if(msg) msg.textContent = 'Sign in again to restart this step.'; return; }
     if(!username){ if(msg) msg.textContent = 'Pick a username first.'; return; }
-    if(!phone){ if(msg) msg.textContent = 'Add your phone number.'; return; }
     if(msg) msg.textContent = 'Please wait\u2026';
     fetch('/api/auth/claim-username', { method:'POST', headers:{ 'Content-Type':'application/json' },
         body:JSON.stringify({ setupToken:bmSetupToken, username:username, phone:phone }) })
@@ -3562,8 +3762,8 @@ setInterval(tickStrip,1000); tickStrip();
     }, 300);
   };
 
-  window.bmLogin = function(){ bmAuth('/api/auth/login'); };
-  window.bmSignup = function(){ bmAuth('/api/auth/signup'); };
+  window.bmLogin = function(){ bmSetMode('login'); bmAuth('/api/auth/login'); };
+  window.bmSignup = function(){ bmSetMode('signup'); bmAuth('/api/auth/signup'); };
   window.bmLogout = function(){ bmClearAuth(); toast('Logged out. This device was cleared — your data is safe in your account.'); };
   window.bmSyncNow = function(){ bmPull(); if(dirty) setTimeout(bmPush, 300); };
   window.bmExportCloud = function(){
@@ -3597,6 +3797,7 @@ setInterval(tickStrip,1000); tickStrip();
     fetch('/api/config')
       .then(function(r){ return r.json(); })
       .then(function(cfg){
+        bmEmailVerification = !!(cfg && cfg.emailVerification); // v2.7: which signup flow the server runs
         if(!cfg || !cfg.googleClientId) return; // not configured: button stays hidden
         var tries = 0;
         var iv = setInterval(function(){
