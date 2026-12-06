@@ -990,6 +990,9 @@ html.bm-gated header.topbar, html.bm-gated main, html.bm-gated nav.pill, html.bm
         <input type="date" id="setPlanStart" onchange="setPlanStart(this.value)">
         <label>Journey length (days)</label>
         <input type="number" id="setPlanDays" min="1" step="1" onchange="setPlanDays(this.value)">
+        <label>Clock timezone</label>
+        <select id="setClockTz" onchange="setClockTz(this.value)"></select>
+        <p class="small">The whole app &mdash; the clocks, &ldquo;time left today&rdquo;, when the day rolls over, and every time stamp &mdash; runs in this zone. &ldquo;Device time&rdquo; follows the clock of the phone or laptop you are using.</p>
         <label>Money features</label>
         <div class="row tight"><input type="checkbox" class="cb" id="setMoneyEnabled" checked onchange="setMoneyEnabled(this.checked)"><span class="small">Show Money, trip expenses and money stats across the app. Turning this off only hides them &mdash; nothing is deleted.</span></div>
         <div id="setFloorWrap">
@@ -1077,10 +1080,26 @@ html.bm-gated header.topbar, html.bm-gated main, html.bm-gated nav.pill, html.bm
 const $=s=>document.querySelector(s);
 const $$=s=>Array.prototype.slice.call(document.querySelectorAll(s));
 function pad(n){ return String(n).padStart(2,'0'); }
-function todayKey(d){ d=d||new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+/* v2.6.1: selectable clock timezone. settings.clockTz holds an IANA zone
+ * name (e.g. 'Asia/Kolkata'); '' means "follow this device" (the original
+ * behaviour, and the default). When a zone is chosen, appNow() returns a
+ * Date whose LOCAL getters show that zone's wall time, and every
+ * time-of-day read in the app goes through it — the big clock, the header
+ * strip, nowMin(), the todayKey() day boundary, check-in/task stamps and
+ * alarms — so the whole app lives in the chosen zone. (Durations like the
+ * stopwatch and Pomodoro countdowns use Date.now() deltas and are
+ * zone-independent by design.) */
+function clockTz(){ try{ return (S && S.settings && S.settings.clockTz) || ''; }catch(e){ return ''; } }
+function appNow(){
+  const tz=clockTz();
+  if(!tz) return new Date();
+  try{ return new Date(new Date().toLocaleString('en-US',{timeZone:tz})); }
+  catch(e){ return new Date(); }
+}
+function todayKey(d){ d=d||appNow(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
 function parseKey(k){ const p=k.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
 function addDays(k,n){ const d=parseKey(k); d.setDate(d.getDate()+n); return todayKey(d); }
-function nowMin(){ const d=new Date(); return d.getHours()*60+d.getMinutes(); }
+function nowMin(){ const d=appNow(); return d.getHours()*60+d.getMinutes(); }
 function fmtClock(min){ if(min==null) return '—'; min=((min%1440)+1440)%1440; let h=Math.floor(min/60), m=min%60; const ap=h>=12?'PM':'AM'; h=h%12||12; return h+':'+pad(m)+' '+ap; }
 function fmtMin(m){ m=Math.max(0,Math.round(m)); const h=Math.floor(m/60); if(h&&m%60) return h+'h '+(m%60)+'m'; if(h) return h+'h'; return m+'m'; }
 function fmtDateLong(k){ return parseKey(k).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'}); }
@@ -1102,7 +1121,7 @@ function defaultState(){
   const tk=todayKey();
   return {
     v:2, created:tk, agentToken:null,
-    settings:{ theme:'auto', planStart:tk, planDays:365, moneyFloor:0, moneyEnabled:true, textSize:'comfortable', stripClock:'time',
+    settings:{ theme:'auto', planStart:tk, planDays:365, moneyFloor:0, moneyEnabled:true, textSize:'comfortable', stripClock:'time', clockTz:'',
       navTabs:['today','calendar','habits','notes','stats','clock','muse','more'],
       goal:'', goalPhoto:null, goalDetail:'', hideGetStarted:false, welcomed:false,
       pomo:{ focus:25, short:5, long:15 } },
@@ -1168,6 +1187,8 @@ function migrateState(){
   if(!S.settings.planStart) S.settings.planStart = todayKey();
   // v2.6 — master money switch (existing states predate it: default ON)
   if(typeof S.settings.moneyEnabled!=='boolean') S.settings.moneyEnabled=true;
+  // v2.6.1 — clock timezone: '' = device time (existing behaviour preserved)
+  if(typeof S.settings.clockTz!=='string') S.settings.clockTz='';
 }
 migrateState();
 function save(){ localStorage.setItem(STATE_KEY, JSON.stringify(S)); }
@@ -1425,7 +1446,7 @@ function saveTaskSheet(){
   const title=$('#shTaskTitle').value.trim(); if(!title){ toast('Give the task a title'); return; }
   const k=todayKey(); ensureToday();
   if(!S.adhoc[k]) S.adhoc[k]=[];
-  const d=new Date();
+  const d=appNow();
   S.adhoc[k].push({ id:uid('t'), tplId:null, adhoc:true, title:title, sub:'',
     mins:Math.max(1, parseInt($('#shTaskMins').value,10)||30),
     start:pad(d.getHours())+':'+pad(d.getMinutes()),
@@ -2230,7 +2251,7 @@ function renderStats(){
   const totalTracked=S.checkins.reduce((a,c)=>a+segDur(c),0);
   const workTracked=S.checkins.filter(c=>c.activity==='Working / studying').reduce((a,c)=>a+segDur(c),0);
   const focusRatio=totalTracked? Math.round(workTracked/totalTracked*100):0;
-  const now=new Date(); const mk=todayKey().slice(0,7);
+  const now=appNow(); const mk=todayKey().slice(0,7);
   const monthEntries=S.money.entries.filter(e=>e.date.slice(0,7)===mk);
   const mCr=monthEntries.filter(e=>e.type==='credit').reduce((a,e)=>a+(+e.amount||0),0);
   const mDb=monthEntries.filter(e=>e.type==='debit').reduce((a,e)=>a+(+e.amount||0),0);
@@ -2330,7 +2351,7 @@ function toggleClockMode(){
 }
 function tickClock(){
   const el=$('#bigClock'); if(!el) return;
-  const now=new Date();
+  const now=appNow();
   if(clockMode==='time'){ el.textContent=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}); }
   else{ el.textContent=fmtMin(1440-nowMin())+' left'; }
   const sub=$('#bigClockSub'); if(sub) sub.textContent=fmtDateLong(todayKey());
@@ -2505,7 +2526,7 @@ function renderAlarms(){
   el.innerHTML=S.alarms.length? S.alarms.map(a=>'<div class="seg"><span class="tm tabnum">'+esc(fmtClock(startToMin(a.time)))+'</span><span class="grow">'+esc(a.label)+'</span><button class="logbtn" onclick="deleteAlarm(\''+a.id+'\')">&#10005;</button></div>').join('') : '<p class="small">No alarms set.</p>';
 }
 function checkAlarms(){
-  const hm=pad(new Date().getHours())+':'+pad(new Date().getMinutes());
+  const hm=pad(appNow().getHours())+':'+pad(appNow().getMinutes());
   let changed=false;
   S.alarms.forEach(a=>{ if(a.time===hm && a.firedKey!==todayKey()){ a.firedKey=todayKey(); changed=true; toast('Alarm: '+a.label); if(navigator.vibrate) navigator.vibrate(300); } });
   if(changed) save();
@@ -3018,6 +3039,31 @@ function importData(ev){
 
 /* ================= settings ================= */
 function setTheme(v){ S.settings.theme=v; save(); applyTheme(); }
+/* v2.6.1: clock timezone picker. The full IANA list comes from
+ * Intl.supportedValuesOf('timeZone') where the browser offers it; older
+ * browsers get a curated shortlist. '' = Device time, always first. */
+const CLOCK_TZ_FALLBACK=['UTC','Asia/Kolkata','Asia/Karachi','Asia/Dhaka','Asia/Dubai','Asia/Singapore','Europe/London','Europe/Paris','America/New_York','America/Chicago','America/Denver','America/Los_Angeles','Australia/Sydney'];
+function clockTzOptions(){
+  let zones=null;
+  try{ if(typeof Intl!=='undefined' && typeof Intl.supportedValuesOf==='function') zones=Intl.supportedValuesOf('timeZone'); }catch(e){}
+  if(!zones || !zones.length) zones=CLOCK_TZ_FALLBACK;
+  return zones;
+}
+function populateClockTz(){
+  const sel=$('#setClockTz'); if(!sel) return;
+  const cur=clockTz();
+  if(sel.dataset.built==='1' && sel.value===cur) return;
+  const zones=clockTzOptions();
+  let html='<option value="">Device time</option>';
+  zones.forEach(z=>{ html+='<option value="'+esc(z)+'"'+(z===cur?' selected':'')+'>'+esc(z.replace(/_/g,' '))+'</option>'; });
+  if(cur && zones.indexOf(cur)===-1) html+='<option value="'+esc(cur)+'" selected>'+esc(cur.replace(/_/g,' '))+'</option>';
+  sel.innerHTML=html; sel.value=cur; sel.dataset.built='1';
+}
+function setClockTz(v){
+  S.settings.clockTz=v||''; save();
+  tickStrip(); tickClock(); renderHeader(); renderToday();
+  toast(S.settings.clockTz? 'Clock set to '+S.settings.clockTz.replace(/_/g,' ') : 'Clock follows this device');
+}
 function setPlanStart(v){ if(v){ S.settings.planStart=v; save(); renderHeader(); } }
 function setPlanDays(v){ const n=parseInt(v,10); if(n>0){ S.settings.planDays=n; save(); renderHeader(); } }
 function setFloor(v){ S.settings.moneyFloor=Math.max(0, parseFloat(v)||0); save(); renderMoney(); }
@@ -3048,6 +3094,7 @@ function renderSettings(){
   const me=$('#setMoneyEnabled'); if(me) me.checked=moneyEnabled();
   const th=$('#setTheme'); if(th) th.value=S.settings.theme||'auto';
   const tsx=$('#setTextSize'); if(tsx) tsx.value=S.settings.textSize||'comfortable';
+  populateClockTz();
   const nc=$('#navChecklist');
   if(nc){ const sel=navSelection().map(t=>t.id);
     nc.innerHTML=TABS.map(t=>'<label class="navopt"><input type="checkbox" class="nb" '+(sel.indexOf(t.id)>-1?'checked':'')+(t.id==='today'?' disabled':'')+' onchange="toggleNavTab(\''+t.id+'\',this.checked)"><span class="ic">'+t.icon+'</span><span class="grow">'+t.label+'</span>'+(t.id==='today'?'<span class="tiny">always shown</span>':'')+'</label>').join('');
@@ -3165,7 +3212,7 @@ function heatJump(k){ calSel=k; calCursor=k; showTab('calendar'); }
 /* ================= today clock strip ================= */
 function tickStrip(){
   const c=$('#stripClock'); if(!c) return;
-  const d=new Date();
+  const d=appNow();
   const mode=(S.settings&&S.settings.stripClock)||'time';
   const leftMin=Math.max(0, 1440-nowMin());
   if(mode==='left'){
@@ -3266,7 +3313,7 @@ setInterval(tickStrip,1000); tickStrip();
 
   function headers(){ return { 'Content-Type':'application/json', 'Authorization':'Bearer ' + token }; }
   function setStatus(t){ var el = document.getElementById('bmSyncStatus'); if(el) el.textContent = 'Sync status: ' + t; }
-  function nowTime(){ return new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); }
+  function nowTime(){ return appNow().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); }
 
   function bmScheduleSync(){
     if(!token) return;
