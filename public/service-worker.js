@@ -5,7 +5,7 @@
  * whole install), and the three image files (logo.png, about-photo.jpg, support-qr.png) are network-first — a 404 is
  * passed straight through (never cached, never answered with index.html),
  * so the page's own onerror fallbacks decide what the user sees. */
-const CACHE = 'betterme-v2.6.1';
+const CACHE = 'betterme-v2.6.2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './logo.png', './about-photo.jpg', './support-qr.png'];
 
 self.addEventListener('install', (e) => {
